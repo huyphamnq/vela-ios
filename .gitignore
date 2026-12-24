@@ -1,0 +1,22 @@
+# Xcode generated project
+*.xcodeproj/
+*.xcworkspace/
+
+# Build & CI artifacts
+build/
+DerivedData/
+Payload/
+*.ipa
+*.xcarchive
+*.xcresult
+
+# User-specific & macOS files
+*.xcuserdata/
+xcuserdata/
+.DS_Store
+
+# Local scratch & secrets
+.env
+*.p12
+*.mobileprovision
+.superpowers/

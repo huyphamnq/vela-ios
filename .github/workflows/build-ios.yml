@@ -1,0 +1,136 @@
+name: Build Vela iOS (.ipa)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Test & Package Vela.ipa
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest available Xcode
+        run: |
+          echo "Xcode version:"
+          xcodebuild -version
+          echo "Installed SDKs:"
+          xcodebuild -showsdks
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Find available iPhone Simulator
+        id: sim
+        run: |
+          SIM_ID=$(python3 -c '
+          import json, re, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              ver = tuple(int(n) for n in re.findall(r"\d+", runtime))
+              for d in devices:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      candidates.append((ver, "Pro" in d["name"], d["name"], d["udid"]))
+          if not candidates:
+              sys.exit("No available iPhone simulator found")
+          candidates.sort(reverse=True)
+          print(candidates[0][3])
+          ')
+          echo "Selected simulator UDID: $SIM_ID"
+          echo "udid=$SIM_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests (VelaTests)
+        run: |
+          rm -rf build/TestResults.xcresult
+          mkdir -p build
+          xcodebuild test \
+            -project Vela.xcodeproj \
+            -scheme Vela \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }},arch=arm64" \
+            -resultBundlePath build/TestResults.xcresult
+
+      - name: Build unsigned Release app for iOS device
+        run: |
+          xcodebuild build \
+            -project Vela.xcodeproj \
+            -scheme Vela \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package Vela.ipa
+        run: |
+          rm -rf Payload Vela.ipa
+          mkdir -p Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/Vela.app Payload/Vela.app
+          zip -r -y Vela.ipa Payload
+          ls -lh Vela.ipa
+
+      - name: Upload Vela.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vela-unsigned-ipa
+          path: Vela.ipa
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Build Simulator Release app for Appetize.io
+        run: |
+          xcodebuild build \
+            -project Vela.xcodeproj \
+            -scheme Vela \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/SimDerivedData \
+            ONLY_ACTIVE_ARCH=NO \
+            ARCHS="arm64 x86_64" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY=""
+
+      - name: Stage Vela.app for Appetize.io
+        run: |
+          rm -rf appetize-upload
+          mkdir -p appetize-upload
+          cp -R build/SimDerivedData/Build/Products/Release-iphonesimulator/Vela.app appetize-upload/Vela.app
+          ls -la appetize-upload/
+
+      - name: Upload Appetize.io simulator artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vela-appetize-simulator
+          path: appetize-upload/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vela-test-results
+          path: build/TestResults.xcresult
+          retention-days: 7
+          if-no-files-found: ignore
