@@ -611,7 +611,7 @@ final class BudgetSettings {
     var periodStartDay: Int = 1
     var dueSoonWindowDays: Int = 7
     var appLockEnabled: Bool = false
-    var appearanceRaw: String = AppAppearance.dark.rawValue
+    var appearanceRaw: String = AppAppearance.system.rawValue
     var hideBalancesByDefault: Bool = false
     var lastBackupDate: Date? = nil
     var hasCompletedOnboarding: Bool = false
@@ -627,7 +627,7 @@ final class BudgetSettings {
     }
 
     var appearance: AppAppearance {
-        get { AppAppearance(rawValue: appearanceRaw) ?? .dark }
+        get { AppAppearance(rawValue: appearanceRaw) ?? .system }
         set { appearanceRaw = newValue.rawValue }
     }
 
@@ -638,7 +638,7 @@ final class BudgetSettings {
         periodStartDay: Int = 1,
         dueSoonWindowDays: Int = 7,
         appLockEnabled: Bool = false,
-        appearance: AppAppearance = .dark,
+        appearance: AppAppearance = .system,
         hideBalancesByDefault: Bool = false,
         hasCompletedOnboarding: Bool = false,
         dailyReminderEnabled: Bool = false,

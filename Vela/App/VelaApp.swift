@@ -84,7 +84,7 @@ private struct RootAppShell: View {
     }
 
     private var preferredScheme: ColorScheme? {
-        switch settings?.appearance ?? .dark {
+        switch settings?.appearance ?? .system {
         case .system: return nil
         case .dark: return .dark
         case .light: return .light
@@ -129,10 +129,10 @@ private struct RootAppShell: View {
                     } label: {
                         Text("Mở khóa bằng Face ID")
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(VelaColor.onAccent)
+                            .foregroundStyle(VelaColor.primaryButtonText)
                             .padding(.horizontal, 24)
                             .frame(height: 50)
-                            .background(Capsule().fill(VelaColor.accent))
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(VelaColor.primaryButtonFill))
                     }
                     .buttonStyle(.plain)
                 }

@@ -58,20 +58,21 @@ struct HomeView: View {
         let recentTransactions = Array(transactions.prefix(4))
 
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: VelaSpacing.sectionGap) {
                 let isCurrentMonth = Calendar.current.isDate(selectedMonth, equalTo: Date(), toGranularity: .month)
                 let avgDaily = monthExpense / Int64(max(1, period.totalDays))
+                let spentRatio = min(1.0, Double(monthExpense) / Double(max(1, settings.monthlyBudgetAmount)))
                 headerBar
-                heroBalanceCard(
-                    totalBalance: totalBal,
+                heroBalanceSection(totalBalance: totalBal)
+                cashflowSummaryCard(
                     monthIncome: monthIncome,
                     monthExpense: monthExpense,
                     safeToday: snapshot.safeToSpendToday,
                     avgDailyExpense: avgDaily,
+                    spentRatio: spentRatio,
                     isCurrentMonth: isCurrentMonth,
                     isOverBudget: snapshot.isOverPeriodBudget
                 )
-                quickActionsRow
                 walletsStrip(wallets: activeWallets)
 
                 if transactions.isEmpty && bills.isEmpty {
@@ -116,7 +117,7 @@ struct HomeView: View {
     private var headerBar: some View {
         HStack(spacing: 10) {
             Text("Vela")
-                .font(.system(size: 26, weight: .semibold))
+                .font(.system(size: 28, weight: .semibold))
                 .tracking(-0.6)
                 .foregroundStyle(VelaColor.textPrimary)
 
@@ -133,86 +134,100 @@ struct HomeView: View {
         }
     }
 
-    private func heroBalanceCard(
-        totalBalance: Int64,
+    private func heroBalanceSection(totalBalance: Int64) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text("Tổng số dư")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(VelaColor.textSecondary)
+
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    withAnimation(reduceMotion ? nil : VelaMotion.snappy) {
+                        isBalanceHidden.toggle()
+                    }
+                } label: {
+                    Image(systemName: isBalanceHidden ? "eye.slash" : "eye")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(VelaColor.textSecondary)
+                        .contentTransition(.symbolEffect(.replace))
+                        .frame(width: 44, height: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(VelaPressScaleStyle(scale: 0.92))
+                .accessibilityLabel(isBalanceHidden ? "Hiện số dư" : "Ẩn số dư")
+                .padding(.leading, -8)
+
+                Spacer()
+            }
+
+            if isBalanceHidden {
+                Text("••••••• ₫")
+                    .font(.system(size: 40, weight: .semibold))
+                    .foregroundStyle(VelaColor.textPrimary)
+                    .tracking(2)
+            } else {
+                VNDAmountText(
+                    amount: totalBalance,
+                    fontSize: 40,
+                    weight: .semibold,
+                    color: totalBalance < 0 ? VelaColor.overdue : VelaColor.textPrimary
+                )
+            }
+        }
+        .padding(.top, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func cashflowSummaryCard(
         monthIncome: Int64,
         monthExpense: Int64,
         safeToday: Int64,
         avgDailyExpense: Int64,
+        spentRatio: Double,
         isCurrentMonth: Bool,
         isOverBudget: Bool
     ) -> some View {
-        VelaGlassHeroCard(radius: VelaRadius.hero, padding: 22) {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack {
-                    Text("Tổng số dư")
+        VelaCard(radius: VelaRadius.card, padding: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(isCurrentMonth ? "Chi an toàn hôm nay" : "Trung bình mỗi ngày")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
-
-                    Button {
-                        UISelectionFeedbackGenerator().selectionChanged()
-                        withAnimation(reduceMotion ? nil : VelaMotion.snappy) {
-                            isBalanceHidden.toggle()
-                        }
-                    } label: {
-                        Image(systemName: isBalanceHidden ? "eye.slash" : "eye")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(VelaColor.textSecondary)
-                            .contentTransition(.symbolEffect(.replace))
-                            .frame(width: 28, height: 24)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(VelaPressScaleStyle(scale: 0.90))
-                    .accessibilityLabel(isBalanceHidden ? "Hiện số dư" : "Ẩn số dư")
-
                     Spacer()
-
                     if isCurrentMonth {
-                        StatusPill(
-                            text: isOverBudget ? "Vượt hạn mức" : "Hôm nay \(VNDFormatter.formatCompact(safeToday))",
-                            tint: isOverBudget ? VelaColor.overdue : VelaColor.accent,
-                            background: isOverBudget ? VelaColor.overdueSoft : VelaColor.accent.opacity(0.14),
-                            showDot: true
-                        )
+                        Text(isOverBudget ? "Vượt hạn mức" : VNDFormatter.format(safeToday))
+                            .font(.system(size: 15, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(isOverBudget ? VelaColor.overdue : VelaColor.textPrimary)
+                            .contentTransition(.numericText())
+                            .animation(reduceMotion ? nil : VelaMotion.numeric, value: safeToday)
                     } else {
-                        StatusPill(
-                            text: "TB \(VNDFormatter.formatCompact(avgDailyExpense))/ngày",
-                            tint: VelaColor.textSecondary,
-                            background: VelaColor.secondarySurface,
-                            showDot: false
-                        )
+                        Text(VNDFormatter.format(avgDailyExpense))
+                            .font(.system(size: 15, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(VelaColor.textPrimary)
+                            .contentTransition(.numericText())
+                            .animation(reduceMotion ? nil : VelaMotion.numeric, value: avgDailyExpense)
                     }
                 }
 
-                if isBalanceHidden {
-                    Text("••••••• ₫")
-                        .font(.system(size: 38, weight: .semibold))
-                        .foregroundStyle(VelaColor.textPrimary)
-                        .tracking(2)
-                } else {
-                    VNDAmountText(
-                        amount: totalBalance,
-                        fontSize: 38,
-                        weight: .semibold,
-                        color: totalBalance < 0 ? VelaColor.overdue : VelaColor.textPrimary
-                    )
-                }
+                VelaProgressTrack(
+                    progress: spentRatio,
+                    tint: isOverBudget ? VelaColor.overdue : VelaColor.accent,
+                    height: 5
+                )
 
                 Divider()
                     .overlay(VelaColor.hairline)
 
-                HStack(spacing: 12) {
+                HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "arrow.down.left")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(VelaColor.positive)
-                            Text("Thu tháng")
-                                .font(.system(size: 12))
-                                .foregroundStyle(VelaColor.textSecondary)
-                        }
+                        Text("Thu tháng")
+                            .font(.system(size: 12))
+                            .foregroundStyle(VelaColor.textSecondary)
                         Text(isBalanceHidden ? "••••" : "+\(VNDFormatter.formatCompact(monthIncome))")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(size: 16, weight: .semibold))
                             .monospacedDigit()
                             .foregroundStyle(VelaColor.positive)
                             .contentTransition(.numericText())
@@ -226,16 +241,11 @@ struct HomeView: View {
                         .frame(width: 1, height: 32)
 
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "arrow.up.right")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(VelaColor.textSecondary)
-                            Text("Chi tháng")
-                                .font(.system(size: 12))
-                                .foregroundStyle(VelaColor.textSecondary)
-                        }
+                        Text("Chi tháng")
+                            .font(.system(size: 12))
+                            .foregroundStyle(VelaColor.textSecondary)
                         Text(isBalanceHidden ? "••••" : "-\(VNDFormatter.formatCompact(monthExpense))")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(size: 16, weight: .semibold))
                             .monospacedDigit()
                             .foregroundStyle(VelaColor.textPrimary)
                             .contentTransition(.numericText())
@@ -243,81 +253,19 @@ struct HomeView: View {
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-
-                    Rectangle()
-                        .fill(VelaColor.hairline)
-                        .frame(width: 1, height: 32)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Chênh lệch")
-                            .font(.system(size: 12))
-                            .foregroundStyle(VelaColor.textSecondary)
-                        let net = monthIncome - monthExpense
-                        Text(isBalanceHidden ? "••••" : "\(net > 0 ? "+" : "")\(VNDFormatter.formatCompact(net))")
-                            .font(.system(size: 15, weight: .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(net >= 0 ? VelaColor.textPrimary : VelaColor.overdue)
-                            .contentTransition(.numericText())
-                            .animation(reduceMotion ? nil : VelaMotion.numeric, value: net)
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
-    }
-
-    private var quickActionsRow: some View {
-        HStack(spacing: 10) {
-            quickActionButton(title: "Chi tiêu", symbol: "minus.circle") {
-                onOpenQuickAdd(.expense)
-            }
-            quickActionButton(title: "Thu nhập", symbol: "plus.circle") {
-                onOpenQuickAdd(.income)
-            }
-            quickActionButton(title: "Chuyển ví", symbol: "arrow.left.arrow.right") {
-                onOpenQuickAdd(.transfer)
-            }
-        }
-    }
-
-    private func quickActionButton(title: String, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: symbol)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(VelaColor.accent)
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 44)
-            .velaLiquidGlass(in: Capsule())
-        }
-        .buttonStyle(VelaPressScaleStyle(scale: 0.96))
     }
 
     private func walletsStrip(wallets: [Wallet]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Ví của tôi")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(VelaColor.textSecondary)
-                Spacer()
-                Button {
-                    isShowingWalletForm = true
-                } label: {
-                    Text("+ Thêm ví")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(VelaColor.accent)
-                }
-                .buttonStyle(.plain)
+            VelaSectionHeader(title: "Ví của tôi", actionTitle: "Thêm ví") {
+                isShowingWalletForm = true
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     ForEach(wallets) { wallet in
                         let bal = WalletEngine.balance(
                             of: wallet,
@@ -327,7 +275,7 @@ struct HomeView: View {
                         Button {
                             onSelectWallet(wallet)
                         } label: {
-                            VelaCard(radius: 16, padding: 14) {
+                            VelaCard(radius: 14, padding: 14) {
                                 VStack(alignment: .leading, spacing: 10) {
                                     HStack(spacing: 8) {
                                         MonochromeIconWell(systemName: wallet.sfSymbol, size: 30, iconSize: 13)
@@ -335,10 +283,6 @@ struct HomeView: View {
                                             .font(.system(size: 13, weight: .medium))
                                             .foregroundStyle(VelaColor.textSecondary)
                                             .lineLimit(1)
-                                        Spacer(minLength: 2)
-                                        Image(systemName: "chevron.right")
-                                            .font(.system(size: 10, weight: .medium))
-                                            .foregroundStyle(VelaColor.textTertiary)
                                     }
                                     Text(isBalanceHidden ? "••••• ₫" : VNDFormatter.format(bal))
                                         .font(.system(size: 16, weight: .semibold))
@@ -347,9 +291,9 @@ struct HomeView: View {
                                         .lineLimit(1)
                                 }
                             }
-                            .frame(minWidth: 162)
+                            .frame(minWidth: 152)
                         }
-                        .buttonStyle(VelaPressScaleStyle(scale: 0.96))
+                        .buttonStyle(VelaPressScaleStyle(scale: 0.97))
                         .velaHorizontalCardMotion()
                     }
                 }
@@ -363,18 +307,29 @@ struct HomeView: View {
                 Text("Bắt đầu nhanh với Vela")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(VelaColor.textPrimary)
-                Text("Chạm nút + ở giữa để ghi giao dịch đầu tiên, hoặc nạp dữ liệu mẫu để khám phá đầy đủ biểu đồ, lịch chi tiêu và ngân sách.")
+                Text("Chạm nút + ở góc dưới để ghi giao dịch đầu tiên, hoặc nạp dữ liệu mẫu để khám phá đầy đủ biểu đồ và ngân sách.")
                     .font(.system(size: 13))
                     .foregroundStyle(VelaColor.textSecondary)
                 Button {
                     SampleDataSeeder.seedDemoData(into: modelContext)
                 } label: {
                     Text("Nạp dữ liệu mẫu")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(VelaColor.onAccent)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(VelaColor.primaryButtonText)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 44)
-                        .background(Capsule().fill(VelaColor.accent))
+                        .frame(height: 46)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(VelaColor.primaryButtonFill))
+                }
+                .buttonStyle(VelaPressScaleStyle(scale: 0.98))
+
+                Button {
+                    onOpenQuickAdd(.expense)
+                } label: {
+                    Text("Ghi giao dịch đầu tiên")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(VelaColor.accent)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 40)
                 }
                 .buttonStyle(.plain)
             }
@@ -383,19 +338,8 @@ struct HomeView: View {
 
     private func budgetsPreviewSection(items: [(budget: CategoryBudget, usage: BudgetUsage)]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Ngân sách tháng")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(VelaColor.textSecondary)
-                Spacer()
-                Button {
-                    onSwitchTab(.insights)
-                } label: {
-                    Text("Chi tiết")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(VelaColor.accent)
-                }
-                .buttonStyle(.plain)
+            VelaSectionHeader(title: "Ngân sách tháng", actionTitle: "Chi tiết") {
+                onSwitchTab(.insights)
             }
 
             VelaGroupedCard {
@@ -423,7 +367,7 @@ struct HomeView: View {
                         )
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 13)
+                    .padding(.vertical, 12)
 
                     if index < items.count - 1 {
                         Divider().overlay(VelaColor.hairline).padding(.leading, 16)
@@ -457,19 +401,8 @@ struct HomeView: View {
 
     private func upcomingBillsSection(items: [(bill: Bill, info: BillSnapshot)], settings: BudgetSettings) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Hóa đơn sắp đóng")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(VelaColor.textSecondary)
-                Spacer()
-                Button {
-                    onSwitchTab(.bills)
-                } label: {
-                    Text("Tất cả")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(VelaColor.accent)
-                }
-                .buttonStyle(.plain)
+            VelaSectionHeader(title: "Hóa đơn sắp đóng", actionTitle: "Tất cả") {
+                onSwitchTab(.bills)
             }
 
             VelaGroupedCard {
@@ -499,7 +432,7 @@ struct HomeView: View {
                                 .foregroundStyle(VelaColor.textTertiary)
                         }
                         .padding(.horizontal, 16)
-                        .padding(.vertical, 13)
+                        .padding(.vertical, 12)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -514,19 +447,8 @@ struct HomeView: View {
 
     private func recentTransactionsSection(items: [Transaction]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Gần đây")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(VelaColor.textSecondary)
-                Spacer()
-                Button {
-                    onSwitchTab(.activity)
-                } label: {
-                    Text("Xem sổ")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(VelaColor.accent)
-                }
-                .buttonStyle(.plain)
+            VelaSectionHeader(title: "Gần đây", actionTitle: "Xem sổ") {
+                onSwitchTab(.activity)
             }
 
             VelaGroupedCard {
@@ -631,7 +553,7 @@ struct TransactionRowView: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 13)
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
     }
 }

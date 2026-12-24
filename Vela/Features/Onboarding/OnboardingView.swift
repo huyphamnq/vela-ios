@@ -16,7 +16,6 @@ struct OnboardingView: View {
     var onFinish: (() -> Void)? = nil
 
     @State private var stage: OnboardingStage = .intro
-    @State private var introPage: Int = 0
     @State private var setupStep: Int = 0
 
     @State private var bankBalanceText: String = ""
@@ -24,7 +23,7 @@ struct OnboardingView: View {
     @State private var includeCreditCard: Bool = false
     @State private var monthlyBudgetText: String = "10000000"
     @State private var periodStartDay: Int = 1
-    @State private var selectedAppearance: AppAppearance = .dark
+    @State private var selectedAppearance: AppAppearance = .system
     @State private var enableDailyReminder: Bool = true
 
     private let budgetPresets: [(label: String, amount: Int64)] = [
@@ -68,20 +67,11 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: - Stage 1: 3 Animated Intro Slides
+    // MARK: - Stage 1: Calm Native Welcome Screen
 
     private var introStageView: some View {
-        VStack(spacing: 20) {
-            // Top progress indicators + Skip
+        VStack(spacing: 0) {
             HStack {
-                HStack(spacing: 6) {
-                    ForEach(0..<3, id: \.self) { idx in
-                        Capsule()
-                            .fill(idx == introPage ? VelaColor.accent : VelaColor.secondarySurface)
-                            .frame(width: idx == introPage ? 26 : 8, height: 6)
-                            .animation(reduceMotion ? nil : VelaMotion.snappy, value: introPage)
-                    }
-                }
                 Spacer()
                 Button(onFinish == nil ? "Bỏ qua" : "Đóng") {
                     UISelectionFeedbackGenerator().selectionChanged()
@@ -93,278 +83,117 @@ struct OnboardingView: View {
                         }
                     }
                 }
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(VelaColor.textSecondary)
-                .buttonStyle(VelaPressScaleStyle(scale: 0.94))
+                .frame(minHeight: 44)
+                .buttonStyle(.plain)
             }
             .padding(.horizontal, VelaSpacing.screenMargin)
-            .padding(.top, 12)
+            .padding(.top, 8)
 
-            // Swipeable Intro Slides
-            TabView(selection: $introPage) {
-                introSlideCashflow.tag(0)
-                introSlideSplit.tag(1)
-                introSlideSubscriptions.tag(2)
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .onChange(of: introPage) { _, _ in
-                UISelectionFeedbackGenerator().selectionChanged()
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 32) {
+                    VStack(spacing: 16) {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .fill(VelaColor.primaryButtonFill)
+                            .frame(width: 64, height: 64)
+                            .overlay(
+                                Image(systemName: "chart.line.uptrend.xyaxis")
+                                    .font(.system(size: 28, weight: .medium))
+                                    .foregroundStyle(VelaColor.primaryButtonText)
+                            )
+
+                        VStack(spacing: 8) {
+                            Text("Chào mừng đến với Vela")
+                                .font(.system(size: 28, weight: .semibold))
+                                .tracking(-0.6)
+                                .foregroundStyle(VelaColor.textPrimary)
+                                .multilineTextAlignment(.center)
+                            Text("Theo dõi số dư đa ví, hóa đơn định kỳ và mức chi an toàn mỗi ngày.")
+                                .font(.system(size: 15))
+                                .foregroundStyle(VelaColor.textSecondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 8)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 28)
+
+                    VStack(alignment: .leading, spacing: 20) {
+                        welcomeFeatureRow(
+                            symbol: "gauge.with.dots.needle.bottom.50percent",
+                            title: "Mức chi an toàn mỗi ngày",
+                            description: "Biết ngay hôm nay còn được tiêu bao nhiêu mà không lệch ngân sách."
+                        )
+                        welcomeFeatureRow(
+                            symbol: "bolt",
+                            title: "Ghi thu chi trong 2 giây",
+                            description: "Bàn phím máy tính tích hợp, gõ tự nhiên tiếng Việt và chia nhóm."
+                        )
+                        welcomeFeatureRow(
+                            symbol: "calendar.badge.clock",
+                            title: "Hóa đơn & gói đăng ký",
+                            description: "Nhắc hạn thanh toán, quy đổi USD và theo dõi sổ nợ rõ ràng."
+                        )
+                    }
+                    .padding(.horizontal, 4)
+                }
+                .padding(.horizontal, VelaSpacing.screenMargin)
             }
 
-            // Bottom Next / Get Started CTA
             VStack(spacing: 12) {
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    if introPage < 2 {
-                        withAnimation(reduceMotion ? nil : VelaMotion.smooth) {
-                            introPage += 1
-                        }
-                    } else {
-                        withAnimation(reduceMotion ? nil : VelaMotion.smooth) {
-                            stage = .setup
-                        }
+                    withAnimation(reduceMotion ? nil : VelaMotion.smooth) {
+                        stage = .setup
                     }
                 } label: {
-                    Text(introPage < 2 ? "Tiếp tục" : (onFinish == nil ? "Thiết lập nhanh" : "Thiết lập lại"))
+                    Text(onFinish == nil ? "Thiết lập nhanh" : "Thiết lập lại")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(VelaColor.onAccent)
+                        .foregroundStyle(VelaColor.primaryButtonText)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 54)
-                        .background(Capsule().fill(VelaColor.accent))
+                        .frame(height: 52)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(VelaColor.primaryButtonFill))
                 }
-                .buttonStyle(VelaPressScaleStyle(scale: 0.97))
+                .buttonStyle(VelaPressScaleStyle(scale: 0.98))
 
-                if introPage == 2 && onFinish == nil {
+                if onFinish == nil {
                     Button {
                         complete(seedDemo: true)
                     } label: {
-                        Text("Thử trước với dữ liệu mẫu")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(VelaColor.textSecondary)
+                        Text("Thử với dữ liệu mẫu")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(VelaColor.accent)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
                     }
-                    .buttonStyle(VelaPressScaleStyle(scale: 0.96))
+                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, VelaSpacing.screenMargin)
-            .padding(.bottom, 18)
+            .padding(.top, 12)
+            .padding(.bottom, 16)
         }
     }
 
-    private var introSlideCashflow: some View {
-        VStack(spacing: 28) {
-            Spacer(minLength: 10)
-            Group {
-                if reduceMotion {
-                    cashflowMockCard(expanded: false)
-                } else {
-                    PhaseAnimator([false, true]) { pulse in
-                        cashflowMockCard(expanded: pulse)
-                    } animation: { _ in
-                        .easeInOut(duration: 2.4)
-                    }
-                }
-            }
-            .padding(.horizontal, VelaSpacing.screenMargin)
-
-            VStack(spacing: 10) {
-                Text("Nắm trọn dòng tiền,\nnhìn là hiểu ngay.")
-                    .font(.system(size: 30, weight: .semibold))
-                    .tracking(-0.8)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .multilineTextAlignment(.center)
-                Text("Theo dõi đa ví, lịch chi tiêu và mức chi an toàn mỗi ngày.")
-                    .font(.system(size: 15))
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 12)
-            }
-            Spacer(minLength: 16)
-        }
-    }
-
-    private func cashflowMockCard(expanded: Bool) -> some View {
-        VelaGlassHeroCard(radius: 24, padding: 22) {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Text("Tổng số dư")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(VelaColor.textSecondary)
-                    Spacer()
-                    StatusPill(
-                        text: expanded ? "Hôm nay 420k" : "Hôm nay 365k",
-                        tint: VelaColor.accent,
-                        background: VelaColor.accent.opacity(0.14),
-                        showDot: true
-                    )
-                }
-                VNDAmountText(
-                    amount: expanded ? 20_900_000 : 18_500_000,
-                    fontSize: 34,
-                    weight: .semibold
-                )
-                HStack(spacing: 12) {
-                    miniStatPill(label: "Thu", value: "+24,0tr", color: VelaColor.positive)
-                    miniStatPill(label: "Chi", value: "-5,5tr", color: VelaColor.textPrimary)
-                }
-            }
-        }
-        .offset(y: expanded ? -4 : 4)
-        .scaleEffect(expanded ? 1.015 : 0.995)
-    }
-
-    private var introSlideSplit: some View {
-        VStack(spacing: 28) {
-            Spacer(minLength: 10)
-            Group {
-                if reduceMotion {
-                    splitMockCard(splitActive: true)
-                } else {
-                    PhaseAnimator([false, true]) { pulse in
-                        splitMockCard(splitActive: pulse)
-                    } animation: { _ in
-                        .spring(response: 0.9, dampingFraction: 0.78)
-                    }
-                }
-            }
-            .padding(.horizontal, VelaSpacing.screenMargin)
-
-            VStack(spacing: 10) {
-                Text("Ghi trong 2 giây.\nChia nhóm cực gọn.")
-                    .font(.system(size: 30, weight: .semibold))
-                    .tracking(-0.8)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .multilineTextAlignment(.center)
-                Text("Bàn phím máy tính mượt tay, tự tách phần bạn và Sổ nợ.")
-                    .font(.system(size: 15))
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 12)
-            }
-            Spacer(minLength: 16)
-        }
-    }
-
-    private func splitMockCard(splitActive: Bool) -> some View {
-        VelaGlassHeroCard(radius: 24, padding: 20) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) {
-                    MonochromeIconWell(systemName: "fork.knife", size: 42, iconSize: 18)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Ăn tối nhóm")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(VelaColor.textPrimary)
-                        Text("Vietcombank · Hôm nay")
-                            .font(.system(size: 12))
-                            .foregroundStyle(VelaColor.textSecondary)
-                    }
-                    Spacer()
-                    Text("÷4")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(splitActive ? VelaColor.onAccent : VelaColor.accent)
-                        .padding(.horizontal, 12)
-                        .frame(height: 30)
-                        .background(Capsule().fill(splitActive ? VelaColor.accent : VelaColor.accent.opacity(0.14)))
-                        .scaleEffect(splitActive ? 1.06 : 0.96)
-                }
-
-                VNDAmountText(amount: 600_000, fontSize: 32)
-
-                HStack(spacing: 10) {
-                    miniStatPill(label: "Phần bạn", value: "150.000 ₫", color: VelaColor.textPrimary)
-                    miniStatPill(label: "Sổ nợ thu lại", value: "+450.000 ₫", color: VelaColor.positive)
-                }
-                .opacity(splitActive ? 1.0 : 0.55)
-                .offset(y: splitActive ? 0 : 4)
-            }
-        }
-    }
-
-    private var introSlideSubscriptions: some View {
-        VStack(spacing: 26) {
-            Spacer(minLength: 10)
-            Group {
-                if reduceMotion {
-                    subscriptionsMockCard(lift: false)
-                } else {
-                    PhaseAnimator([false, true]) { pulse in
-                        subscriptionsMockCard(lift: pulse)
-                    } animation: { _ in
-                        .easeInOut(duration: 2.2)
-                    }
-                }
-            }
-            .padding(.horizontal, VelaSpacing.screenMargin)
-
-            VStack(spacing: 10) {
-                Text("Kiểm soát hóa đơn\nvà mọi gói đăng ký.")
-                    .font(.system(size: 30, weight: .semibold))
-                    .tracking(-0.8)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .multilineTextAlignment(.center)
-                Text("Hỗ trợ USD, đếm ngược dùng thử và nhắc trước ngày trừ tiền.")
-                    .font(.system(size: 15))
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 12)
-                HStack(spacing: 8) {
-                    trustPill("Miễn phí 100%")
-                    trustPill("Không quảng cáo")
-                    trustPill("Offline")
-                }
-                .padding(.top, 4)
-            }
-            Spacer(minLength: 16)
-        }
-    }
-
-    private func subscriptionsMockCard(lift: Bool) -> some View {
-        VelaGroupedCard(radius: 22) {
-            mockSubRow(symbol: "cpu", title: "Claude Pro", subtitle: "$20 · Thẻ tín dụng", amount: "525.300 ₫", tint: VelaColor.textPrimary)
-                .offset(x: lift ? 2 : 0)
-            Divider().overlay(VelaColor.hairline).padding(.leading, 62)
-            mockSubRow(symbol: "play.rectangle.on.rectangle", title: "YouTube Family", subtitle: "Chia 5 người", amount: "29.800 ₫", tint: VelaColor.textPrimary)
-                .offset(x: lift ? -2 : 0)
-            Divider().overlay(VelaColor.hairline).padding(.leading, 62)
-            mockSubRow(symbol: "chevron.left.forwardslash.chevron.right", title: "Cursor Pro", subtitle: "Hết dùng thử · 3 ngày", amount: "Dùng thử", tint: VelaColor.caution)
-                .offset(x: lift ? 2 : 0)
-        }
-    }
-
-    private func mockSubRow(symbol: String, title: String, subtitle: String, amount: String, tint: Color) -> some View {
-        HStack(spacing: 12) {
-            MonochromeIconWell(systemName: symbol, size: 38, iconSize: 16, tint: tint == VelaColor.caution ? VelaColor.caution : VelaColor.textPrimary)
-            VStack(alignment: .leading, spacing: 2) {
+    private func welcomeFeatureRow(symbol: String, title: String, description: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            MonochromeIconWell(
+                systemName: symbol,
+                size: 40,
+                iconSize: 18,
+                tint: VelaColor.accent,
+                background: VelaColor.accent.opacity(0.12)
+            )
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(VelaColor.textPrimary)
-                Text(subtitle)
-                    .font(.system(size: 12))
-                    .foregroundStyle(tint == VelaColor.caution ? VelaColor.caution : VelaColor.textSecondary)
+                Text(description)
+                    .font(.system(size: 13))
+                    .foregroundStyle(VelaColor.textSecondary)
             }
-            Spacer()
-            Text(amount)
-                .font(.system(size: 14, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(tint)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 13)
-    }
-
-    private func miniStatPill(label: String, value: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label)
-                .font(.system(size: 11))
-                .foregroundStyle(VelaColor.textSecondary)
-            Text(value)
-                .font(.system(size: 14, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(color)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(VelaColor.secondarySurface))
     }
 
     // MARK: - Stage 2: 2-Step Fast Setup
@@ -428,10 +257,10 @@ struct OnboardingView: View {
                 } label: {
                     Text(setupStep == 0 ? "Tiếp tục" : (onFinish == nil ? "Bắt đầu dùng Vela" : "Lưu thiết lập"))
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(VelaColor.onAccent)
+                        .foregroundStyle(VelaColor.primaryButtonText)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .background(Capsule().fill(VelaColor.accent))
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(VelaColor.primaryButtonFill))
                 }
                 .buttonStyle(VelaPressScaleStyle(scale: 0.97))
             }
@@ -497,10 +326,10 @@ struct OnboardingView: View {
                                 } label: {
                                     Text(preset.label)
                                         .font(.system(size: 13, weight: .medium))
-                                        .foregroundStyle(isActive ? VelaColor.onAccent : VelaColor.textPrimary)
+                                        .foregroundStyle(isActive ? VelaColor.primaryButtonText : VelaColor.textPrimary)
                                         .padding(.horizontal, 14)
-                                        .frame(height: 34)
-                                        .background(Capsule().fill(isActive ? VelaColor.accent : VelaColor.secondarySurface))
+                                        .frame(height: 36)
+                                        .background(RoundedRectangle(cornerRadius: VelaRadius.control, style: .continuous).fill(isActive ? VelaColor.primaryButtonFill : VelaColor.secondarySurface))
                                 }
                                 .buttonStyle(VelaPressScaleStyle(scale: 0.94))
                             }
@@ -523,10 +352,10 @@ struct OnboardingView: View {
                                 Text("Ngày \(day)")
                                     .font(.system(size: 12.5, weight: .medium))
                                     .monospacedDigit()
-                                    .foregroundStyle(isActive ? VelaColor.onAccent : VelaColor.textPrimary)
+                                    .foregroundStyle(isActive ? VelaColor.primaryButtonText : VelaColor.textPrimary)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 34)
-                                    .background(Capsule().fill(isActive ? VelaColor.accent : VelaColor.secondarySurface))
+                                    .frame(height: 36)
+                                    .background(RoundedRectangle(cornerRadius: VelaRadius.control, style: .continuous).fill(isActive ? VelaColor.primaryButtonFill : VelaColor.secondarySurface))
                             }
                             .buttonStyle(VelaPressScaleStyle(scale: 0.94))
                         }
@@ -589,21 +418,12 @@ struct OnboardingView: View {
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(VelaColor.accent)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 46)
-                        .background(Capsule().fill(VelaColor.secondarySurface))
+                        .frame(height: 44)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(VelaColor.secondarySurface))
                 }
                 .buttonStyle(VelaPressScaleStyle(scale: 0.96))
             }
         }
-    }
-
-    private func trustPill(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 11.5, weight: .medium))
-            .foregroundStyle(VelaColor.textSecondary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(Capsule().fill(VelaColor.secondarySurface))
     }
 
     private func balanceField(title: String, symbol: String, placeholder: String, text: Binding<String>) -> some View {

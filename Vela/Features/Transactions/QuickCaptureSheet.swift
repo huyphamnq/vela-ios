@@ -5,6 +5,7 @@ import UIKit
 struct QuickCaptureSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @Query(sort: \Category.sortOrder) private var categories: [Category]
     @Query(sort: \Wallet.sortOrder) private var wallets: [Wallet]
     @Query(sort: \Bill.nextDueDate) private var bills: [Bill]
@@ -158,63 +159,72 @@ struct QuickCaptureSheet: View {
                 .buttonStyle(.plain)
             }
 
-            // Compact metadata bar: Wallet, Date, Note
-            HStack(spacing: 8) {
-                if viewModel.mode != .transfer {
-                    Menu {
-                        ForEach(activeWallets) { wallet in
-                            Button {
-                                viewModel.selectedWalletID = wallet.id
-                                viewModel.syncPaymentMethod(for: wallet)
-                            } label: {
-                                Label(wallet.name, systemImage: wallet.sfSymbol)
+            // Clean 2-row metadata bar: Controls on row 1, full-width note input on row 2
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    if viewModel.mode != .transfer {
+                        Menu {
+                            ForEach(activeWallets) { wallet in
+                                Button {
+                                    viewModel.selectedWalletID = wallet.id
+                                    viewModel.syncPaymentMethod(for: wallet)
+                                } label: {
+                                    Label(wallet.name, systemImage: wallet.sfSymbol)
+                                }
                             }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: selectedWallet?.sfSymbol ?? "wallet.pass")
+                                    .font(.system(size: 13))
+                                Text(selectedWallet?.name ?? "Ví")
+                                    .font(.system(size: 13, weight: .medium))
+                                    .lineLimit(1)
+                            }
+                            .foregroundStyle(VelaColor.textPrimary)
+                            .padding(.horizontal, 12)
+                            .frame(height: 36)
+                            .background(RoundedRectangle(cornerRadius: VelaRadius.control, style: .continuous).fill(VelaColor.card))
                         }
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: selectedWallet?.sfSymbol ?? "wallet.pass")
-                                .font(.system(size: 12))
-                            Text(selectedWallet?.name ?? "Ví")
-                                .font(.system(size: 12, weight: .medium))
-                                .lineLimit(1)
-                        }
-                        .foregroundStyle(VelaColor.textPrimary)
-                        .padding(.horizontal, 10)
+                    }
+
+                    DatePicker("", selection: $viewModel.date, displayedComponents: .date)
+                        .labelsHidden()
+                        .datePickerStyle(.compact)
                         .frame(height: 36)
-                        .background(Capsule().fill(VelaColor.secondarySurface))
+
+                    Spacer(minLength: 4)
+
+                    if viewModel.mode == .expense {
+                        Button {
+                            UISelectionFeedbackGenerator().selectionChanged()
+                            withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+                                isShowingSplitPanel.toggle()
+                            }
+                        } label: {
+                            Text(viewModel.splitMembersCount > 1 ? "÷\(viewModel.splitMembersCount)" : "Chia")
+                                .font(.system(size: 13, weight: .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle((isShowingSplitPanel || viewModel.splitMembersCount > 1) ? VelaColor.accent : VelaColor.textPrimary)
+                                .padding(.horizontal, 12)
+                                .frame(height: 36)
+                                .background(
+                                    RoundedRectangle(cornerRadius: VelaRadius.control, style: .continuous)
+                                        .fill((isShowingSplitPanel || viewModel.splitMembersCount > 1) ? VelaColor.accent.opacity(0.14) : VelaColor.card)
+                                )
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
-
-                DatePicker("", selection: $viewModel.date, displayedComponents: .date)
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                    .scaleEffect(0.9)
-                    .frame(height: 36)
 
                 TextField("Ghi chú...", text: $viewModel.noteText)
-                    .font(.system(size: 13))
+                    .font(.system(size: 14))
                     .foregroundStyle(VelaColor.textPrimary)
-                    .padding(.horizontal, 10)
-                    .frame(height: 36)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(VelaColor.secondarySurface))
-
-                if viewModel.mode == .expense {
-                    Button {
-                        UISelectionFeedbackGenerator().selectionChanged()
-                        withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
-                            isShowingSplitPanel.toggle()
-                        }
-                    } label: {
-                        Text(viewModel.splitMembersCount > 1 ? "÷\(viewModel.splitMembersCount)" : "Chia")
-                            .font(.system(size: 12, weight: .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle((isShowingSplitPanel || viewModel.splitMembersCount > 1) ? VelaColor.accent : VelaColor.textPrimary)
-                            .padding(.horizontal, 10)
-                            .frame(height: 36)
-                            .background(Capsule().fill((isShowingSplitPanel || viewModel.splitMembersCount > 1) ? VelaColor.accent.opacity(0.14) : VelaColor.secondarySurface))
-                    }
-                    .buttonStyle(.plain)
-                }
+                    .padding(.horizontal, 12)
+                    .frame(height: 40)
+                    .background(
+                        RoundedRectangle(cornerRadius: VelaRadius.control, style: .continuous)
+                            .fill(VelaColor.card)
+                    )
             }
 
             if isShowingSplitPanel && viewModel.mode == .expense {
@@ -260,11 +270,11 @@ struct QuickCaptureSheet: View {
             } label: {
                 Text(viewModel.hasOperator ? "Tính & Lưu" : "Lưu")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(VelaColor.onAccent)
+                    .foregroundStyle(VelaColor.primaryButtonText)
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
-                    .background(Capsule().fill(VelaColor.accent))
-                    .opacity(viewModel.canSave ? 1.0 : 0.42)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(VelaColor.primaryButtonFill))
+                    .opacity(viewModel.canSave ? 1.0 : 0.40)
             }
             .buttonStyle(VelaPressScaleStyle(scale: 0.97))
             .disabled(!viewModel.canSave)
@@ -346,7 +356,7 @@ struct QuickCaptureSheet: View {
                         VStack(spacing: 5) {
                             ZStack {
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .fill(isSelected ? VelaColor.accent.opacity(0.18) : VelaColor.secondarySurface)
+                                    .fill(isSelected ? VelaColor.accent.opacity(0.14) : VelaColor.card)
                                     .frame(width: 44, height: 44)
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -454,14 +464,14 @@ struct QuickCaptureSheet: View {
                             }
                             .foregroundStyle(isOp ? VelaColor.accent : VelaColor.textPrimary)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 50)
+                            .frame(height: 48)
                             .background(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .fill(isOp ? VelaColor.accent.opacity(0.12) : VelaColor.card)
                             )
                             .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .strokeBorder(VelaColor.hairline, lineWidth: 1)
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(colorScheme == .dark && !isOp ? VelaColor.hairline : Color.clear, lineWidth: 0.5)
                             )
                         }
                         .buttonStyle(VelaPressScaleStyle(scale: 0.94))

@@ -48,7 +48,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     // Header Card
                     NavigationLink(destination: AboutVelaView()) {
-                        VelaCard(radius: 20, padding: 18) {
+                        VelaCard(radius: VelaRadius.card, padding: 16) {
                             HStack(spacing: 14) {
                                 MonochromeIconWell(
                                     systemName: "chart.line.uptrend.xyaxis",
@@ -154,7 +154,7 @@ struct SettingsView: View {
     private func settingsGroup<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(VelaColor.textSecondary)
                 .padding(.leading, 4)
 

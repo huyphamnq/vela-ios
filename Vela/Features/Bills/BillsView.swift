@@ -181,10 +181,10 @@ struct BillsView: View {
                 } label: {
                     Text(item.title)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(isSelected ? VelaColor.onAccent : VelaColor.textSecondary)
+                        .foregroundStyle(isSelected ? VelaColor.primaryButtonText : VelaColor.textSecondary)
                         .padding(.horizontal, 14)
                         .frame(height: 34)
-                        .background(Capsule().fill(isSelected ? VelaColor.accent : VelaColor.secondarySurface))
+                        .background(RoundedRectangle(cornerRadius: VelaRadius.control, style: .continuous).fill(isSelected ? VelaColor.primaryButtonFill : VelaColor.card))
                 }
                 .buttonStyle(.plain)
             }
@@ -216,7 +216,7 @@ struct BillsView: View {
             .filter { $0.subscriptionState == .paused || $0.subscriptionState == .cancelled }
             .sorted(by: { $0.name < $1.name })
 
-        VelaGlassHeroCard {
+        VelaCard(radius: VelaRadius.card, padding: 20) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text("Chi phí đăng ký / tháng")
@@ -332,7 +332,7 @@ struct BillsView: View {
                                         .foregroundStyle(VelaColor.overdue)
                                         .padding(.horizontal, 12)
                                         .frame(height: 30)
-                                        .background(Capsule().fill(VelaColor.overdue.opacity(0.12)))
+                                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(VelaColor.overdueSoft))
                                 }
                                 .buttonStyle(.plain)
 
@@ -347,8 +347,8 @@ struct BillsView: View {
                                         .foregroundStyle(VelaColor.textPrimary)
                                         .padding(.horizontal, 12)
                                         .frame(height: 30)
-                                        .background(Capsule().fill(VelaColor.secondarySurface))
-                                        .overlay(Capsule().strokeBorder(VelaColor.hairline, lineWidth: 1))
+                                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(VelaColor.secondarySurface))
+                                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(VelaColor.hairline, lineWidth: 0.5))
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -490,8 +490,8 @@ struct BillsView: View {
                                     .foregroundStyle(VelaColor.textPrimary)
                                     .padding(.horizontal, 12)
                                     .frame(height: 30)
-                                    .background(Capsule().fill(VelaColor.secondarySurface))
-                                    .overlay(Capsule().strokeBorder(VelaColor.hairline, lineWidth: 1))
+                                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(VelaColor.secondarySurface))
+                                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(VelaColor.hairline, lineWidth: 0.5))
                             }
                             .buttonStyle(.plain)
                         }
@@ -592,8 +592,8 @@ struct BillsView: View {
                                     .foregroundStyle(VelaColor.textPrimary)
                                     .padding(.horizontal, 10)
                                     .frame(height: 30)
-                                    .background(Capsule().fill(VelaColor.secondarySurface))
-                                    .overlay(Capsule().strokeBorder(VelaColor.hairline, lineWidth: 1))
+                                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(VelaColor.secondarySurface))
+                                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(VelaColor.hairline, lineWidth: 0.5))
                             }
                             .buttonStyle(.plain)
                         }
@@ -638,7 +638,7 @@ struct BillsView: View {
                                     .foregroundStyle(VelaColor.accent)
                                     .padding(.horizontal, 10)
                                     .frame(height: 28)
-                                    .background(Capsule().fill(VelaColor.accent.opacity(0.12)))
+                                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(VelaColor.accent.opacity(0.12)))
                             }
                             .buttonStyle(.plain)
                         }

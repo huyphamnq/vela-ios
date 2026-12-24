@@ -79,7 +79,7 @@ struct InsightsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(spacing: 8) {
                     Text(mode.title)
-                        .font(.system(size: 26, weight: .semibold))
+                        .font(.system(size: 28, weight: .semibold))
                         .tracking(-0.6)
                         .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(1)
@@ -88,7 +88,7 @@ struct InsightsView: View {
                         VelaMonthSwitcher(selectedMonth: $selectedMonth)
                     }
                     if mode == .budgets {
-                        GlassCircleButton(systemName: "plus", accessibilityLabel: "Thêm ngân sách", size: 38) {
+                        GlassCircleButton(systemName: "plus", accessibilityLabel: "Thêm ngân sách", size: 40) {
                             isShowingNewBudget = true
                         }
                     } else if mode == .goals {
@@ -261,7 +261,7 @@ struct InsightsView: View {
                         }
                     }
 
-                    VStack(spacing: 4) {
+                    VStack(spacing: 6) {
                         ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                             Button {
                                 drilldownCategory = CategoryDrilldown(
@@ -271,27 +271,35 @@ struct InsightsView: View {
                                     excludedTopNames: topNames
                                 )
                             } label: {
-                                HStack(spacing: 10) {
-                                    Circle()
-                                        .fill(VelaColor.chartColor(at: index))
-                                        .frame(width: 8, height: 8)
-                                    Text(row.displayName)
-                                        .font(.system(size: 14, weight: .medium))
-                                        .foregroundStyle(VelaColor.textPrimary)
-                                    Spacer()
-                                    Text("\(row.percent)%")
-                                        .font(.system(size: 13))
-                                        .monospacedDigit()
-                                        .foregroundStyle(VelaColor.textSecondary)
-                                    Text(VNDFormatter.format(row.amount))
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .monospacedDigit()
-                                        .foregroundStyle(VelaColor.textPrimary)
-                                    Image(systemName: "chevron.right")
-                                        .font(.system(size: 11, weight: .medium))
-                                        .foregroundStyle(VelaColor.textTertiary)
+                                VStack(spacing: 6) {
+                                    HStack(spacing: 10) {
+                                        Circle()
+                                            .fill(VelaColor.chartColor(at: index))
+                                            .frame(width: 8, height: 8)
+                                        Text(row.displayName)
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundStyle(VelaColor.textPrimary)
+                                        Spacer()
+                                        Text("\(row.percent)%")
+                                            .font(.system(size: 13))
+                                            .monospacedDigit()
+                                            .foregroundStyle(VelaColor.textSecondary)
+                                        Text(VNDFormatter.format(row.amount))
+                                            .font(.system(size: 14, weight: .semibold))
+                                            .monospacedDigit()
+                                            .foregroundStyle(VelaColor.textPrimary)
+                                        Image(systemName: "chevron.right")
+                                            .font(.system(size: 11, weight: .medium))
+                                            .foregroundStyle(VelaColor.textTertiary)
+                                    }
+                                    VelaProgressTrack(
+                                        progress: Double(row.percent) / 100.0,
+                                        tint: VelaColor.chartColor(at: index),
+                                        height: 4
+                                    )
+                                    .padding(.leading, 18)
                                 }
-                                .padding(.vertical, 8)
+                                .padding(.vertical, 6)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -524,7 +532,7 @@ struct InsightsView: View {
                         )
                         .foregroundStyle(
                             LinearGradient(
-                                colors: [VelaColor.accent.opacity(0.22), VelaColor.accent.opacity(0.0)],
+                                colors: [VelaColor.accent.opacity(0.14), VelaColor.accent.opacity(0.0)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )

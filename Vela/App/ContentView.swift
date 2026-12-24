@@ -81,16 +81,22 @@ struct ContentView: View {
             let reminderEnabled = currentSettings.dailyReminderEnabled
             let reminderHour = currentSettings.dailyReminderHour
             let reminderMinute = currentSettings.dailyReminderMinute
-            Task {
-                _ = await NotificationService.requestAuthorization()
-                await MainActor.run {
-                    NotificationService.rescheduleBillReminders(for: bills)
+            let hasBills = !bills.isEmpty
+            if reminderEnabled || hasBills {
+                Task {
+                    await MainActor.run {
+                        if hasBills {
+                            NotificationService.rescheduleBillReminders(for: bills)
+                        }
+                    }
+                    if reminderEnabled {
+                        NotificationService.rescheduleDailyCheckIn(
+                            enabled: true,
+                            hour: reminderHour,
+                            minute: reminderMinute
+                        )
+                    }
                 }
-                NotificationService.rescheduleDailyCheckIn(
-                    enabled: reminderEnabled,
-                    hour: reminderHour,
-                    minute: reminderMinute
-                )
             }
         }
     }

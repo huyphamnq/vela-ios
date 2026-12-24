@@ -46,10 +46,11 @@ enum VelaDateFormat {
     }
 }
 
-/// Layer 1 solid opaque card with crisp hairline border.
+/// Solid opaque iOS grouped card (borderless in Light Mode, subtle hairline in Dark Mode).
 struct VelaCard<Content: View>: View {
     var radius: CGFloat = VelaRadius.card
     var padding: CGFloat = VelaSpacing.cardPadding
+    @Environment(\.colorScheme) private var colorScheme
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -62,12 +63,12 @@ struct VelaCard<Content: View>: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(VelaColor.hairline, lineWidth: 1)
+                    .strokeBorder(colorScheme == .dark ? VelaColor.hairline : Color.clear, lineWidth: 0.5)
             )
     }
 }
 
-/// Flagship hero card with subtle optical glass specular rim for the Total Balance block.
+/// Clean flat hero card (kept for compatibility with sub-sheets without fake glass gradients or glow).
 struct VelaGlassHeroCard<Content: View>: View {
     var radius: CGFloat = VelaRadius.hero
     var padding: CGFloat = VelaSpacing.heroPadding
@@ -78,48 +79,20 @@ struct VelaGlassHeroCard<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                ZStack {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(VelaColor.card)
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    colorScheme == .dark
-                                        ? Color.white.opacity(0.08)
-                                        : Color.white.opacity(0.85),
-                                    colorScheme == .dark
-                                        ? VelaColor.accent.opacity(0.04)
-                                        : VelaColor.accent.opacity(0.03),
-                                    Color.clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
-            }
+            .background(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(VelaColor.card)
+            )
             .overlay(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                colorScheme == .dark ? Color.white.opacity(0.20) : Color.white.opacity(0.95),
-                                VelaColor.hairline
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 1
-                    )
+                    .strokeBorder(colorScheme == .dark ? VelaColor.hairline : Color.clear, lineWidth: 0.5)
             )
-            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.06), radius: 20, y: 8)
     }
 }
 
 struct VelaGroupedCard<Content: View>: View {
     var radius: CGFloat = VelaRadius.card
+    @Environment(\.colorScheme) private var colorScheme
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -133,9 +106,34 @@ struct VelaGroupedCard<Content: View>: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(VelaColor.hairline, lineWidth: 1)
+                .strokeBorder(colorScheme == .dark ? VelaColor.hairline : Color.clear, lineWidth: 0.5)
         )
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+/// Reusable iOS grouped section header with optional right action link.
+struct VelaSectionHeader: View {
+    let title: String
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
+
+    var body: some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(VelaColor.textSecondary)
+                .padding(.leading, 4)
+            Spacer()
+            if let actionTitle, let action {
+                Button(action: action) {
+                    Text(actionTitle)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(VelaColor.accent)
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }
 
@@ -164,10 +162,10 @@ struct StatusPill: View {
     let text: String
     let tint: Color
     let background: Color
-    var showDot: Bool = true
+    var showDot: Bool = false
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             if showDot {
                 Circle()
                     .fill(tint)
@@ -177,9 +175,9 @@ struct StatusPill: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(tint)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(background))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(background))
     }
 }
 
@@ -192,50 +190,30 @@ struct VelaLiquidGlassSurface<S: InsettableShape>: ViewModifier {
         if reduceTransparency {
             content
                 .background(shape.fill(VelaColor.glassFallbackFill))
-                .overlay(shape.strokeBorder(VelaColor.hairline, lineWidth: 1))
+                .overlay(shape.strokeBorder(VelaColor.hairline, lineWidth: 0.5))
         } else {
             #if compiler(>=6.2)
             if #available(iOS 26.0, *) {
                 content
                     .glassEffect(.regular.interactive(), in: shape)
             } else {
-                luminousFallbackGlass(content)
+                subtleMaterialChrome(content)
             }
             #else
-            luminousFallbackGlass(content)
+            subtleMaterialChrome(content)
             #endif
         }
     }
 
-    private func luminousFallbackGlass(_ content: Content) -> some View {
+    private func subtleMaterialChrome(_ content: Content) -> some View {
         content
-            .background {
-                ZStack {
-                    shape.fill(.ultraThinMaterial)
-                    shape.fill(
-                        LinearGradient(
-                            colors: colorScheme == .dark
-                                ? [Color.white.opacity(0.14), Color(white: 0.10, opacity: 0.52)]
-                                : [Color.white.opacity(0.88), Color.white.opacity(0.62)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                }
-            }
-            .overlay(
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: colorScheme == .dark
-                            ? [Color.white.opacity(0.28), Color.white.opacity(0.06)]
-                            : [Color.white.opacity(0.95), Color.black.opacity(0.08)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 1
-                )
+            .background(shape.fill(.ultraThinMaterial))
+            .overlay(shape.strokeBorder(VelaColor.hairline, lineWidth: 0.5))
+            .shadow(
+                color: Color.black.opacity(colorScheme == .dark ? 0.28 : 0.08),
+                radius: 10,
+                y: 4
             )
-            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.36 : 0.12), radius: 22, y: 10)
     }
 }
 
@@ -248,8 +226,9 @@ extension View {
 struct GlassCircleButton: View {
     let systemName: String
     let accessibilityLabel: String
-    var size: CGFloat = 44
+    var size: CGFloat = 40
     let action: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Button(action: action) {
@@ -257,8 +236,14 @@ struct GlassCircleButton: View {
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(VelaColor.textPrimary)
                 .frame(width: size, height: size)
+                .background(
+                    Circle().fill(colorScheme == .dark ? VelaColor.secondarySurface : VelaColor.card)
+                )
+                .overlay(
+                    Circle().strokeBorder(colorScheme == .dark ? VelaColor.hairline : Color.clear, lineWidth: 0.5)
+                )
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Circle())
-                .velaLiquidGlass(in: Circle())
         }
         .buttonStyle(VelaPressScaleStyle(scale: 0.94))
         .accessibilityLabel(accessibilityLabel)
@@ -268,6 +253,7 @@ struct GlassCircleButton: View {
 struct VelaMonthSwitcher: View {
     @Binding var selectedMonth: Date
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: 4) {
@@ -305,7 +291,8 @@ struct VelaMonthSwitcher: View {
         }
         .padding(.horizontal, 4)
         .frame(height: 36)
-        .velaLiquidGlass(in: Capsule())
+        .background(Capsule().fill(VelaColor.card))
+        .overlay(Capsule().strokeBorder(colorScheme == .dark ? VelaColor.hairline : Color.clear, lineWidth: 0.5))
     }
 
     private func shiftMonth(by delta: Int) {
@@ -343,19 +330,20 @@ struct VelaProgressTrack: View {
     }
 }
 
-/// Lush full-width floating Liquid Glass dock with 4 balanced tabs and a prominent center `+` action orb.
+/// Restrained floating 4-tab capsule + detached monochrome `+` circular button.
 struct VelaFloatingTabBar: View {
     @Binding var selectedTab: VelaTab
     let onQuickCapture: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
     @Namespace private var tabNamespace
 
     var body: some View {
         Group {
             #if compiler(>=6.2)
             if #available(iOS 26.0, *), !reduceTransparency {
-                GlassEffectContainer(spacing: 8) {
+                GlassEffectContainer(spacing: 12) {
                     dockContent
                 }
             } else {
@@ -365,51 +353,42 @@ struct VelaFloatingTabBar: View {
             dockContent
             #endif
         }
-        .padding(.horizontal, 14)
-        .padding(.bottom, 12)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 10)
     }
 
     private var dockContent: some View {
-        HStack(spacing: 2) {
-            tabButton(.home)
-            tabButton(.activity)
+        HStack(spacing: 12) {
+            HStack(spacing: 2) {
+                tabButton(.home)
+                tabButton(.activity)
+                tabButton(.bills)
+                tabButton(.insights)
+            }
+            .padding(.horizontal, 6)
+            .frame(height: 60)
+            .frame(maxWidth: .infinity)
+            .velaLiquidGlass(in: Capsule())
 
             Button {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 onQuickCapture()
             } label: {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [VelaColor.accent, VelaColor.accent.opacity(0.86)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        .frame(width: 48, height: 48)
-                        .overlay(
-                            Circle()
-                                .strokeBorder(Color.white.opacity(0.32), lineWidth: 1)
-                        )
-                        .shadow(color: VelaColor.accent.opacity(0.30), radius: 10, y: 4)
-                    Image(systemName: "plus")
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(VelaColor.onAccent)
-                }
-                .frame(width: 58, height: 58)
-                .contentShape(Circle())
+                Image(systemName: "plus")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(VelaColor.primaryButtonText)
+                    .frame(width: 56, height: 56)
+                    .background(Circle().fill(VelaColor.primaryButtonFill))
+                    .shadow(
+                        color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.16),
+                        radius: 8,
+                        y: 3
+                    )
+                    .contentShape(Circle())
             }
-            .buttonStyle(VelaPressScaleStyle(scale: 0.93))
+            .buttonStyle(VelaPressScaleStyle(scale: 0.94))
             .accessibilityLabel("Ghi giao dịch mới")
-
-            tabButton(.bills)
-            tabButton(.insights)
         }
-        .padding(.horizontal, 8)
-        .frame(height: 68)
-        .frame(maxWidth: .infinity)
-        .velaLiquidGlass(in: Capsule())
     }
 
     private func tabButton(_ tab: VelaTab) -> some View {
@@ -421,7 +400,7 @@ struct VelaFloatingTabBar: View {
             if reduceMotion {
                 selectedTab = tab
             } else {
-                withAnimation(.spring(response: 0.30, dampingFraction: 0.82)) {
+                withAnimation(VelaMotion.snappy) {
                     selectedTab = tab
                 }
             }
@@ -430,15 +409,14 @@ struct VelaFloatingTabBar: View {
                 Image(systemName: tab.sfSymbol)
                     .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
                     .symbolVariant(isSelected ? .fill : .none)
-                    .symbolEffect(.bounce.byLayer, value: isSelected)
-                    .frame(height: 22)
+                    .frame(height: 20)
                 Text(tab.title)
                     .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium))
                     .lineLimit(1)
             }
-            .foregroundStyle(isSelected ? VelaColor.textPrimary : VelaColor.textSecondary)
+            .foregroundStyle(isSelected ? VelaColor.accent : VelaColor.textSecondary)
             .frame(maxWidth: .infinity)
-            .frame(height: 54)
+            .frame(height: 48)
             .background {
                 if isSelected {
                     Capsule()

@@ -63,7 +63,7 @@ struct ActivityView: View {
                 // Header
                 HStack(spacing: 10) {
                     Text("Sổ thu chi")
-                        .font(.system(size: 26, weight: .semibold))
+                        .font(.system(size: 28, weight: .semibold))
                         .tracking(-0.6)
                         .foregroundStyle(VelaColor.textPrimary)
                     Spacer()
@@ -93,7 +93,7 @@ struct ActivityView: View {
                     }
                     .padding(.horizontal, 14)
                     .frame(height: 44)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(VelaColor.secondarySurface))
+                    .background(RoundedRectangle(cornerRadius: VelaRadius.inset, style: .continuous).fill(VelaColor.card))
                 }
 
                 // Compact Thu / Chi / Chênh lệch summary
@@ -270,9 +270,9 @@ struct ActivityView: View {
             }
             .foregroundStyle(isSelected ? VelaColor.accent : VelaColor.textSecondary)
             .padding(.horizontal, 12)
-            .frame(height: 30)
-            .background(Capsule().fill(isSelected ? VelaColor.accent.opacity(0.14) : VelaColor.secondarySurface))
-            .overlay(Capsule().strokeBorder(isSelected ? VelaColor.accent.opacity(0.5) : Color.clear, lineWidth: 1))
+            .frame(height: 32)
+            .background(RoundedRectangle(cornerRadius: VelaRadius.control, style: .continuous).fill(isSelected ? VelaColor.accent.opacity(0.14) : VelaColor.card))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.control, style: .continuous).strokeBorder(isSelected ? VelaColor.accent.opacity(0.45) : Color.clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -287,10 +287,10 @@ struct ActivityView: View {
                     } label: {
                         Text(item.title)
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(isSelected ? VelaColor.onAccent : VelaColor.textSecondary)
+                            .foregroundStyle(isSelected ? VelaColor.primaryButtonText : VelaColor.textSecondary)
                             .padding(.horizontal, 14)
                             .frame(height: 34)
-                            .background(Capsule().fill(isSelected ? VelaColor.accent : VelaColor.secondarySurface))
+                            .background(RoundedRectangle(cornerRadius: VelaRadius.control, style: .continuous).fill(isSelected ? VelaColor.primaryButtonFill : VelaColor.card))
                     }
                     .buttonStyle(.plain)
                 }
