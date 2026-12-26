@@ -8,9 +8,9 @@ enum BackupError: LocalizedError, Equatable, Sendable {
     var errorDescription: String? {
         switch self {
         case .unsupportedSchemaVersion(let version):
-            return "Phiên bản sao lưu (\(version)) chưa được hỗ trợ."
+            return L10n.t("Phiên bản sao lưu (\(version)) chưa được hỗ trợ.", en: "Backup version (\(version)) is not supported.")
         case .corruptedData:
-            return "File sao lưu không hợp lệ hoặc bị hỏng."
+            return L10n.t("File sao lưu không hợp lệ hoặc bị hỏng.", en: "Backup file is invalid or corrupted.")
         }
     }
 }
@@ -325,7 +325,7 @@ enum BackupService {
             }
 
             if let s = payload.settings {
-                context.insert(BudgetSettings(id: s.id, sourceMode: BudgetSourceMode(rawValue: s.sourceModeRaw) ?? .fixedBudget, monthlyBudgetAmount: s.monthlyBudgetAmount, periodStartDay: s.periodStartDay, dueSoonWindowDays: s.dueSoonWindowDays, appLockEnabled: s.appLockEnabled, appearance: AppAppearance(rawValue: s.appearanceRaw ?? "") ?? .dark, hideBalancesByDefault: s.hideBalancesByDefault ?? false, hasCompletedOnboarding: !payload.transactions.isEmpty || !payload.bills.isEmpty, dailyReminderEnabled: s.dailyReminderEnabled ?? false, dailyReminderHour: s.dailyReminderHour ?? 21, dailyReminderMinute: s.dailyReminderMinute ?? 0, lastBackupDate: s.lastBackupDate, usdToVndRate: s.usdToVndRate ?? 25_500, foreignCardFeePercent: s.foreignCardFeePercent ?? 3.0))
+                context.insert(BudgetSettings(id: s.id, sourceMode: BudgetSourceMode(rawValue: s.sourceModeRaw) ?? .fixedBudget, monthlyBudgetAmount: s.monthlyBudgetAmount, periodStartDay: s.periodStartDay, dueSoonWindowDays: s.dueSoonWindowDays, appLockEnabled: s.appLockEnabled, appearance: AppAppearance(rawValue: s.appearanceRaw ?? "") ?? .system, hideBalancesByDefault: s.hideBalancesByDefault ?? false, hasCompletedOnboarding: true, dailyReminderEnabled: s.dailyReminderEnabled ?? false, dailyReminderHour: s.dailyReminderHour ?? 21, dailyReminderMinute: s.dailyReminderMinute ?? 0, lastBackupDate: s.lastBackupDate, usdToVndRate: s.usdToVndRate ?? 25_500, foreignCardFeePercent: s.foreignCardFeePercent ?? 3.0))
             } else {
                 _ = DefaultCategories.ensureSettings(in: context)
             }

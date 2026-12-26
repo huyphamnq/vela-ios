@@ -86,7 +86,7 @@ struct ContentView: View {
                 Task {
                     await MainActor.run {
                         if hasBills {
-                            NotificationService.rescheduleBillReminders(for: bills)
+                            NotificationService.rescheduleBillReminders(for: bills, settings: currentSettings)
                         }
                     }
                     if reminderEnabled {

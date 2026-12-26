@@ -33,13 +33,13 @@ struct GoalDepositSheet: View {
                         .foregroundStyle(VelaColor.textSecondary)
                 }
                 Spacer()
-                GlassCircleButton(systemName: "xmark", accessibilityLabel: "Đóng", size: 38) {
+                GlassCircleButton(systemName: "xmark", accessibilityLabel: L10n.t("Đóng", en: "Close"), size: 38) {
                     dismiss()
                 }
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Số tiền nạp")
+                Text(L10n.t("Số tiền nạp", en: "Deposit amount"))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(VelaColor.textSecondary)
                 TextField("500k", text: $amountText)
@@ -52,16 +52,16 @@ struct GoalDepositSheet: View {
             }
 
             if !activeWallets.isEmpty {
-                Picker("Trích từ ví", selection: $selectedWalletID) {
+                Picker(L10n.t("Trích từ ví", en: "From wallet"), selection: $selectedWalletID) {
                     ForEach(activeWallets) { wallet in
-                        Text(wallet.name).tag(Optional(wallet.id))
+                        Text(L10n.walletDisplayName(wallet.name)).tag(Optional(wallet.id))
                     }
                 }
                 .pickerStyle(.menu)
                 .tint(VelaColor.accent)
             }
 
-            TextField("Ghi chú (không bắt buộc)", text: $note)
+            TextField(L10n.t("Ghi chú (không bắt buộc)", en: "Note (optional)"), text: $note)
                 .font(.system(size: 15))
                 .foregroundStyle(VelaColor.textPrimary)
                 .padding(.horizontal, 16)
@@ -73,14 +73,15 @@ struct GoalDepositSheet: View {
             Button {
                 deposit()
             } label: {
-                Text("Nạp vào quỹ")
+                Text(L10n.t("Nạp vào quỹ", en: "Deposit"))
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(VelaColor.onAccent)
+                    .foregroundStyle(VelaColor.primaryButtonText)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(Capsule().fill(VelaColor.accent))
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(VelaColor.primaryButtonFill))
+                    .opacity((parsedAmount ?? 0) > 0 ? 1.0 : 0.40)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(VelaPressScaleStyle(scale: 0.98))
             .disabled((parsedAmount ?? 0) <= 0)
         }
         .padding(VelaSpacing.screenMargin)

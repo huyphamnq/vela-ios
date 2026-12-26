@@ -6,7 +6,7 @@ enum ActivityViewMode: String, CaseIterable, Identifiable {
     case calendar
 
     var id: String { rawValue }
-    var title: String { self == .list ? "Danh sách" : "Lịch tháng" }
+    var title: String { self == .list ? L10n.t("Danh sách", en: "List") : L10n.t("Lịch tháng", en: "Calendar") }
 }
 
 enum ActivityFilter: String, CaseIterable, Identifiable {
@@ -19,10 +19,10 @@ enum ActivityFilter: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .all: return "Tất cả"
-        case .expense: return "Chi tiêu"
-        case .income: return "Thu nhập"
-        case .transfer: return "Chuyển ví"
+        case .all: return L10n.t("Tất cả", en: "All")
+        case .expense: return L10n.t("Chi tiêu", en: "Expense")
+        case .income: return L10n.t("Thu nhập", en: "Income")
+        case .transfer: return L10n.t("Chuyển ví", en: "Transfer")
         }
     }
 }
@@ -62,7 +62,7 @@ struct ActivityView: View {
             LazyVStack(alignment: .leading, spacing: 18) {
                 // Header
                 HStack(spacing: 10) {
-                    Text("Sổ thu chi")
+                    Text(L10n.t("Sổ thu chi", en: "Ledger"))
                         .font(.system(size: 28, weight: .semibold))
                         .tracking(-0.6)
                         .foregroundStyle(VelaColor.textPrimary)
@@ -70,7 +70,7 @@ struct ActivityView: View {
                     VelaMonthSwitcher(selectedMonth: $selectedMonth)
                     GlassCircleButton(
                         systemName: isSearching ? "xmark" : "magnifyingglass",
-                        accessibilityLabel: isSearching ? "Đóng tìm kiếm" : "Tìm giao dịch",
+                        accessibilityLabel: isSearching ? L10n.t("Đóng tìm kiếm", en: "Close search") : L10n.t("Tìm giao dịch", en: "Search transactions"),
                         size: 40
                     ) {
                         let toggle = {
@@ -87,7 +87,7 @@ struct ActivityView: View {
                 if isSearching {
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass").foregroundStyle(VelaColor.textSecondary)
-                        TextField("Tìm cửa hàng, nội dung...", text: $searchText)
+                        TextField(L10n.t("Tìm cửa hàng, nội dung...", en: "Search merchant, note..."), text: $searchText)
                             .font(.system(size: 15))
                             .foregroundStyle(VelaColor.textPrimary)
                     }
@@ -99,12 +99,12 @@ struct ActivityView: View {
                 // Compact Thu / Chi / Chênh lệch summary
                 VelaCard(padding: 16) {
                     HStack {
-                        summaryCell(label: "Thu", value: "+\(VNDFormatter.formatCompact(totalIncome))", color: VelaColor.positive)
+                        summaryCell(label: L10n.t("Thu", en: "Income"), value: "+\(VNDFormatter.formatCompact(totalIncome))", color: VelaColor.positive)
                         Rectangle().fill(VelaColor.hairline).frame(width: 1, height: 28)
-                        summaryCell(label: "Chi", value: "-\(VNDFormatter.formatCompact(totalExpense))", color: VelaColor.textPrimary)
+                        summaryCell(label: L10n.t("Chi", en: "Expense"), value: "-\(VNDFormatter.formatCompact(totalExpense))", color: VelaColor.textPrimary)
                         Rectangle().fill(VelaColor.hairline).frame(width: 1, height: 28)
                         let net = totalIncome - totalExpense
-                        summaryCell(label: "Chênh lệch", value: "\(net > 0 ? "+" : "")\(VNDFormatter.formatCompact(net))", color: net >= 0 ? VelaColor.accent : VelaColor.overdue)
+                        summaryCell(label: L10n.t("Chênh lệch", en: "Net"), value: "\(net > 0 ? "+" : "")\(VNDFormatter.formatCompact(net))", color: net >= 0 ? VelaColor.accent : VelaColor.overdue)
                     }
                 }
 
@@ -118,7 +118,7 @@ struct ActivityView: View {
                     listFilterRow
                     if sections.isEmpty {
                         VelaCard(padding: 24) {
-                            Text("Chưa có giao dịch nào phù hợp")
+                            Text(L10n.t("Chưa có giao dịch nào phù hợp", en: "No matching transactions"))
                                 .font(.system(size: 14))
                                 .foregroundStyle(VelaColor.textSecondary)
                                 .frame(maxWidth: .infinity)
@@ -192,13 +192,22 @@ struct ActivityView: View {
             Button {
                 duplicateTransaction(tx)
             } label: {
-                Label("Nhân bản hôm nay", systemImage: "doc.on.doc")
+                Label(L10n.t("Nhân bản hôm nay", en: "Duplicate to today"), systemImage: "doc.on.doc")
             }
             Button(role: .destructive) {
+                if let billID = tx.linkedBillID {
+                    let txID = tx.id
+                    let descriptor = FetchDescriptor<BillPayment>(predicate: #Predicate { $0.transactionID == txID })
+                    if let payments = try? modelContext.fetch(descriptor) {
+                        for payment in payments where payment.bill?.id == billID {
+                            payment.transactionID = nil
+                        }
+                    }
+                }
                 modelContext.delete(tx)
                 try? modelContext.save()
             } label: {
-                Label("Xóa", systemImage: "trash")
+                Label(L10n.t("Xóa", en: "Delete"), systemImage: "trash")
             }
         }
     }
@@ -241,12 +250,12 @@ struct ActivityView: View {
     private var walletFilterRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                walletChip(title: "Tất cả ví", symbol: "wallet.pass", isSelected: selectedWalletFilterID == nil) {
+                walletChip(title: L10n.t("Tất cả ví", en: "All wallets"), symbol: "wallet.pass", isSelected: selectedWalletFilterID == nil) {
                     selectedWalletFilterID = nil
                 }
                 ForEach(activeWallets) { wallet in
                     walletChip(
-                        title: wallet.name,
+                        title: L10n.walletDisplayName(wallet.name),
                         symbol: wallet.sfSymbol,
                         isSelected: selectedWalletFilterID == wallet.id
                     ) {
@@ -327,7 +336,7 @@ struct ActivityView: View {
             VelaCard(padding: 14) {
                 VStack(spacing: 10) {
                     HStack {
-                        ForEach(["T2", "T3", "T4", "T5", "T6", "T7", "CN"], id: \.self) { label in
+                        ForEach(L10n.isEnglish ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : ["T2", "T3", "T4", "T5", "T6", "T7", "CN"], id: \.self) { label in
                             Text(label)
                                 .font(.system(size: 11, weight: .medium))
                                 .foregroundStyle(VelaColor.textTertiary)
@@ -397,7 +406,7 @@ struct ActivityView: View {
 
                 if dayItems.isEmpty {
                     VelaCard(padding: 18) {
-                        Text("Không có giao dịch trong ngày này")
+                        Text(L10n.t("Không có giao dịch trong ngày này", en: "No transactions on this day"))
                             .font(.system(size: 14))
                             .foregroundStyle(VelaColor.textSecondary)
                             .frame(maxWidth: .infinity)
@@ -455,9 +464,9 @@ struct ActivityView: View {
         return grouped.keys.sorted(by: >).map { day in
             let title: String
             if calendar.isDateInToday(day) {
-                title = "Hôm nay"
+                title = L10n.t("Hôm nay", en: "Today")
             } else if calendar.isDateInYesterday(day) {
-                title = "Hôm qua"
+                title = L10n.t("Hôm qua", en: "Yesterday")
             } else {
                 title = VelaDateFormat.dayMonth(day)
             }

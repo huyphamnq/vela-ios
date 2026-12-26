@@ -27,54 +27,74 @@ struct TransactionDetailSheet: View {
         categories.filter { !$0.isHidden && $0.kind == type }
     }
 
+    private var canSave: Bool {
+        guard (VNDFormatter.parseAmount(amountText) ?? 0) > 0 else { return false }
+        if type == .transfer {
+            return selectedWalletID != nil && destWalletID != nil && selectedWalletID != destWalletID
+        }
+        return true
+    }
+
     var body: some View {
         NavigationStack {
             Form {
-                Section("Chi tiết giao dịch") {
-                    Picker("Loại", selection: $type) {
+                Section(L10n.t("Chi tiết giao dịch", en: "Transaction details")) {
+                    Picker(L10n.t("Loại", en: "Type"), selection: $type) {
                         ForEach(TransactionType.allCases, id: \.self) { item in
                             Text(item.displayName).tag(item)
                         }
                     }
                     .pickerStyle(.segmented)
-
-                    TextField("Nội dung", text: $note)
-                    TextField("Số tiền (VND)", text: $amountText)
-
-                    if type != .transfer {
-                        Picker("Danh mục", selection: $selectedCategoryID) {
-                            ForEach(matchingCategories) { cat in
-                                Text(cat.name).tag(Optional(cat.id))
+                    .onChange(of: type) { _, newType in
+                        if newType == .transfer {
+                            if destWalletID == nil || destWalletID == selectedWalletID {
+                                destWalletID = activeWallets.first(where: { $0.id != selectedWalletID })?.id
+                            }
+                        } else {
+                            let validCats = categories.filter { !$0.isHidden && $0.kind == newType }
+                            if !validCats.contains(where: { $0.id == selectedCategoryID }) {
+                                selectedCategoryID = validCats.first?.id
                             }
                         }
                     }
 
-                    Picker(type == .transfer ? "Từ ví" : "Ví", selection: $selectedWalletID) {
+                    TextField(L10n.t("Nội dung", en: "Note"), text: $note)
+                    TextField(L10n.t("Số tiền (VND)", en: "Amount (VND)"), text: $amountText)
+
+                    if type != .transfer {
+                        Picker(L10n.t("Danh mục", en: "Category"), selection: $selectedCategoryID) {
+                            ForEach(matchingCategories) { cat in
+                                Text(L10n.categoryName(cat.name)).tag(Optional(cat.id))
+                            }
+                        }
+                    }
+
+                    Picker(type == .transfer ? L10n.t("Từ ví", en: "From wallet") : L10n.t("Ví", en: "Wallet"), selection: $selectedWalletID) {
                         ForEach(activeWallets) { w in
-                            Text(w.name).tag(Optional(w.id))
+                            Text(L10n.walletDisplayName(w.name)).tag(Optional(w.id))
                         }
                     }
 
                     if type == .transfer {
-                        Picker("Đến ví", selection: $destWalletID) {
+                        Picker(L10n.t("Đến ví", en: "To wallet"), selection: $destWalletID) {
                             ForEach(activeWallets) { w in
-                                Text(w.name).tag(Optional(w.id))
+                                Text(L10n.walletDisplayName(w.name)).tag(Optional(w.id))
                             }
                         }
                     } else {
-                        Picker("Phương thức", selection: $paymentMethod) {
+                        Picker(L10n.t("Phương thức", en: "Method"), selection: $paymentMethod) {
                             ForEach(PaymentMethod.allCases, id: \.self) { method in
                                 Text(method.displayName).tag(method)
                             }
                         }
                     }
 
-                    DatePicker("Ngày", selection: $date)
+                    DatePicker(L10n.t("Ngày", en: "Date"), selection: $date)
                 }
 
                 if transaction.linkedBillID != nil {
                     Section {
-                        Label("Giao dịch này đã được khớp với hóa đơn.", systemImage: "checkmark.circle")
+                        Label(L10n.t("Giao dịch này đã được khớp với hóa đơn.", en: "This transaction is linked to a bill."), systemImage: "checkmark.circle")
                             .font(.system(size: 13))
                             .foregroundStyle(VelaColor.positive)
                     }
@@ -84,23 +104,23 @@ struct TransactionDetailSheet: View {
                     Button(role: .destructive) {
                         showDeleteConfirm = true
                     } label: {
-                        Text("Xóa giao dịch")
+                        Text(L10n.t("Xóa giao dịch", en: "Delete transaction"))
                     }
                 }
             }
-            .navigationTitle("Sửa giao dịch")
+            .navigationTitle(L10n.t("Sửa giao dịch", en: "Edit transaction"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Đóng") { dismiss() }
+                    Button(L10n.t("Đóng", en: "Close")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Lưu") { save() }
-                        .disabled((VNDFormatter.parseAmount(amountText) ?? 0) <= 0)
+                    Button(L10n.t("Lưu", en: "Save")) { save() }
+                        .disabled(!canSave)
                 }
             }
-            .confirmationDialog("Xóa giao dịch này?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
-                Button("Xóa", role: .destructive) {
+            .confirmationDialog(L10n.t("Xóa giao dịch này?", en: "Delete this transaction?"), isPresented: $showDeleteConfirm, titleVisibility: .visible) {
+                Button(L10n.t("Xóa", en: "Delete"), role: .destructive) {
                     if let billID = transaction.linkedBillID {
                         let txID = transaction.id
                         let descriptor = FetchDescriptor<BillPayment>(predicate: #Predicate { $0.transactionID == txID })
@@ -129,15 +149,30 @@ struct TransactionDetailSheet: View {
     }
 
     private func save() {
-        guard let amount = VNDFormatter.parseAmount(amountText), amount > 0 else { return }
-        transaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canSave, let amount = VNDFormatter.parseAmount(amountText), amount > 0 else { return }
+        let resolvedCategory = type == .transfer
+            ? nil
+            : (matchingCategories.first(where: { $0.id == selectedCategoryID }) ?? matchingCategories.first)
+        let cleanNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallbackNote = type == .transfer ? L10n.t("Chuyển ví", en: "Transfer") : (resolvedCategory.map { L10n.categoryName($0.name) } ?? type.displayName)
+        transaction.note = cleanNote.isEmpty ? fallbackNote : cleanNote
         transaction.amount = amount
         transaction.type = type
         transaction.paymentMethod = paymentMethod
         transaction.date = date
-        transaction.category = type == .transfer ? nil : categories.first(where: { $0.id == selectedCategoryID })
+        transaction.category = resolvedCategory
         transaction.wallet = activeWallets.first(where: { $0.id == selectedWalletID })
         transaction.destinationWallet = type == .transfer ? activeWallets.first(where: { $0.id == destWalletID }) : nil
+        if let billID = transaction.linkedBillID {
+            let txID = transaction.id
+            let descriptor = FetchDescriptor<BillPayment>(predicate: #Predicate { $0.transactionID == txID })
+            if let payments = try? modelContext.fetch(descriptor) {
+                for payment in payments where payment.bill?.id == billID {
+                    payment.actualAmount = amount
+                    payment.paidDate = date
+                }
+            }
+        }
         try? modelContext.save()
         dismiss()
     }

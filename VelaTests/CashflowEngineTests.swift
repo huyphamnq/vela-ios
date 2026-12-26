@@ -335,4 +335,21 @@ final class CashflowEngineTests: XCTestCase {
         XCTAssertEqual(points.last?.income, 15_000_000)
         XCTAssertEqual(points.last?.expense, 4_500_000)
     }
+
+    func testGoalWithdrawalRefundsWalletAndReducesSavedWithoutInflatingBudget() {
+        let now = date(2026, 12, 15)
+        let wallet = Wallet(name: "Vietcombank", kind: .bank, initialBalance: 5_000_000)
+        let goal = SavingsGoal(name: "Emergency", targetAmount: 10_000_000, plannedPerPeriod: 2_000_000)
+        let deposit = SavingsContribution(goal: goal, wallet: wallet, amount: 3_000_000, date: date(2026, 11, 10))
+        let withdraw = SavingsContribution(goal: goal, wallet: wallet, amount: -1_000_000, date: date(2026, 12, 10))
+        goal.contributions = [deposit, withdraw]
+
+        XCTAssertEqual(goal.totalSaved, 2_000_000)
+        XCTAssertEqual(WalletEngine.balance(of: wallet, transactions: [], contributions: [deposit, withdraw]), 3_000_000)
+
+        let settings = BudgetSettings(sourceMode: .fixedBudget, monthlyBudgetAmount: 10_000_000, periodStartDay: 1)
+        let snap = CashflowEngine.snapshot(now: now, settings: settings, transactions: [], bills: [], goals: [goal], calendar: calendar)
+        XCTAssertEqual(snap.totalDepositedInPeriod, 0)
+        XCTAssertEqual(snap.reservedGoals, 2_000_000)
+    }
 }

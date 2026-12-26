@@ -16,15 +16,15 @@ struct WalletFormSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Thông tin ví") {
-                    TextField("Tên ví (ví dụ: Techcombank)", text: $name)
-                    Picker("Loại ví", selection: $kind) {
+                Section(L10n.t("Thông tin ví", en: "Wallet details")) {
+                    TextField(L10n.t("Tên ví (ví dụ: Techcombank)", en: "Wallet name (e.g. Checking)"), text: $name)
+                    Picker(L10n.t("Loại ví", en: "Wallet type"), selection: $kind) {
                         ForEach(WalletKind.allCases, id: \.self) { item in
                             Label(item.displayName, systemImage: item.defaultSymbol).tag(item)
                         }
                     }
-                    TextField("Số dư ban đầu (VND)", text: $initialBalanceText)
-                    Toggle("Đặt làm ví mặc định", isOn: $isDefault)
+                    TextField(L10n.t("Số dư ban đầu (VD: 5tr hoặc -2tr)", en: "Starting balance (e.g. 5tr or -2tr)"), text: $initialBalanceText)
+                    Toggle(L10n.t("Đặt làm ví mặc định", en: "Set as default wallet"), isOn: $isDefault)
                 }
 
                 if let editingWallet {
@@ -34,19 +34,19 @@ struct WalletFormSheet: View {
                             try? modelContext.save()
                             dismiss()
                         } label: {
-                            Text("Lưu trữ ví")
+                            Text(L10n.t("Lưu trữ ví", en: "Archive wallet"))
                         }
                     }
                 }
             }
-            .navigationTitle(editingWallet == nil ? "Thêm ví" : "Sửa ví")
+            .navigationTitle(editingWallet == nil ? L10n.t("Thêm ví", en: "Add wallet") : L10n.t("Sửa ví", en: "Edit wallet"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Hủy") { dismiss() }
+                    Button(L10n.t("Hủy", en: "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Lưu") { save() }
+                    Button(L10n.t("Lưu", en: "Save")) { save() }
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
@@ -65,7 +65,7 @@ struct WalletFormSheet: View {
 
     private func save() {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let balance = VNDFormatter.parseAmount(initialBalanceText) ?? 0
+        let balance = VNDFormatter.parseSignedAmount(initialBalanceText) ?? 0
         if isDefault {
             for w in allWallets { w.isDefault = false }
         }

@@ -11,10 +11,10 @@ enum VelaTab: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .home: return "Tổng quan"
-        case .activity: return "Sổ chi"
-        case .bills: return "Hóa đơn"
-        case .insights: return "Báo cáo"
+        case .home: return L10n.t("Tổng quan", en: "Overview")
+        case .activity: return L10n.t("Sổ chi", en: "Ledger")
+        case .bills: return L10n.t("Hóa đơn", en: "Bills")
+        case .insights: return L10n.t("Báo cáo", en: "Insights")
         }
     }
 
@@ -38,6 +38,10 @@ enum VelaDateFormat {
         let month = Calendar.current.component(.month, from: date)
         let year = Calendar.current.component(.year, from: date)
         let currentYear = Calendar.current.component(.year, from: Date())
+        if L10n.isEnglish {
+            let short = date.formatted(.dateTime.locale(Locale(identifier: "en_US")).month(.abbreviated))
+            return year == currentYear ? short : "\(short) \(year)"
+        }
         return year == currentYear ? "Tháng \(month)" : "Th.\(month)/\(year)"
     }
 
@@ -267,7 +271,7 @@ struct VelaMonthSwitcher: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Tháng trước")
+            .accessibilityLabel(L10n.t("Tháng trước", en: "Previous month"))
 
             Text(VelaDateFormat.monthTitle(selectedMonth))
                 .font(.system(size: 13, weight: .medium))
@@ -287,7 +291,7 @@ struct VelaMonthSwitcher: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Tháng sau")
+            .accessibilityLabel(L10n.t("Tháng sau", en: "Next month"))
         }
         .padding(.horizontal, 4)
         .frame(height: 36)
@@ -387,7 +391,7 @@ struct VelaFloatingTabBar: View {
                     .contentShape(Circle())
             }
             .buttonStyle(VelaPressScaleStyle(scale: 0.94))
-            .accessibilityLabel("Ghi giao dịch mới")
+            .accessibilityLabel(L10n.t("Ghi giao dịch mới", en: "Log new transaction"))
         }
     }
 

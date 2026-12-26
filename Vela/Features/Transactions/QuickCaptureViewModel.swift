@@ -107,6 +107,25 @@ final class QuickCaptureViewModel {
         await applyParsedText(trimmed, categories: categories, bills: bills, settings: settings)
     }
 
+    func applyReceiptImageData(
+        _ data: Data,
+        categories: [Category],
+        bills: [Bill],
+        settings: BudgetSettings
+    ) async {
+        isParsing = true
+        errorMessage = nil
+        defer { isParsing = false }
+
+        do {
+            let recognized = try await ReceiptOCRService.recognizeText(from: data)
+            naturalInputText = recognized
+            await applyParsedText(recognized, categories: categories, bills: bills, settings: settings)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     private func applyParsedText(
         _ text: String,
         categories: [Category],
@@ -153,7 +172,7 @@ final class QuickCaptureViewModel {
             matchedBill = candidate
             linkMatchedBill = candidate != nil
         } catch {
-            errorMessage = "Không thể phân tích nội dung."
+            errorMessage = L10n.t("Không thể phân tích nội dung.", en: "Could not parse input.")
         }
     }
 
@@ -169,24 +188,25 @@ final class QuickCaptureViewModel {
         context: ModelContext,
         categories: [Category],
         wallets: [Wallet],
-        bills: [Bill]
+        bills: [Bill],
+        settings: BudgetSettings? = nil
     ) -> Bool {
         let amount = computedAmount
         guard amount > 0 else {
-            errorMessage = "Nhập số tiền lớn hơn 0."
+            errorMessage = L10n.t("Nhập số tiền lớn hơn 0.", en: "Enter an amount greater than 0.")
             return false
         }
 
         let sourceWallet = wallets.first(where: { $0.id == selectedWalletID }) ?? wallets.first(where: { $0.isDefault && !$0.isArchived }) ?? wallets.first
         let destWallet = mode == .transfer ? wallets.first(where: { $0.id == destinationWalletID }) : nil
         if mode == .transfer && (sourceWallet == nil || destWallet == nil || sourceWallet?.id == destWallet?.id) {
-            errorMessage = "Chọn 2 ví khác nhau để chuyển tiền."
+            errorMessage = L10n.t("Chọn 2 ví khác nhau để chuyển tiền.", en: "Select two different wallets to transfer.")
             return false
         }
 
         let category = mode == .transfer ? nil : (categories.first(where: { $0.id == selectedCategoryID }) ?? categories.first(where: { $0.kind == mode && !$0.isHidden }))
         let cleanNote = noteText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fallbackNote = mode == .transfer ? "Chuyển ví" : (category?.name ?? mode.displayName)
+        let fallbackNote = mode == .transfer ? L10n.t("Chuyển ví", en: "Transfer") : (category.map { L10n.categoryName($0.name) } ?? mode.displayName)
         let finalNote = cleanNote.isEmpty ? fallbackNote : cleanNote
 
         let targetBill: Bill? = (mode == .expense && linkMatchedBill ? matchedBill : nil).flatMap { cand in
@@ -211,11 +231,11 @@ final class QuickCaptureViewModel {
         if isGroupSplit && splitCreateDebt && splitOtherShare > 0 {
             let dueDate = Calendar.current.date(byAdding: .day, value: 7, to: date)
             let debt = DebtRecord(
-                personName: "\(finalNote) (\(splitMembersCount - 1) người)",
+                personName: L10n.t("\(finalNote) (\(splitMembersCount - 1) người)", en: "\(finalNote) (\(splitMembersCount - 1) people)"),
                 amount: splitOtherShare,
                 kind: .lent,
                 dueDate: dueDate,
-                note: "Chia \(splitMembersCount) người · Tổng \(VNDFormatter.format(amount))"
+                note: L10n.t("Chia \(splitMembersCount) người · Tổng \(VNDFormatter.format(amount))", en: "Split \(splitMembersCount) ways · Total \(VNDFormatter.format(amount))")
             )
             context.insert(debt)
         }
@@ -227,7 +247,7 @@ final class QuickCaptureViewModel {
                 paidDate: date,
                 linkedTransactionID: tx.id
             )
-            NotificationService.rescheduleBillReminders(for: bills)
+            NotificationService.rescheduleBillReminders(for: bills, settings: settings)
         }
 
         try? context.save()

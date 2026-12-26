@@ -4,31 +4,48 @@ import SwiftUI
 
 @MainActor
 enum VelaModelContainer {
-    static let shared: ModelContainer = {
-        let schema = Schema([
-            Wallet.self,
-            Category.self,
-            CategoryBudget.self,
-            DebtRecord.self,
-            Transaction.self,
-            Bill.self,
-            BillPayment.self,
-            SavingsGoal.self,
-            SavingsContribution.self,
-            BudgetSettings.self
-        ])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+    struct LoadOutcome {
+        let container: ModelContainer
+        let loadError: String?
+    }
+
+    static let loadOutcome: LoadOutcome = {
+        let schema = Schema(versionedSchema: VelaSchemaV1.self)
+        let persistentConfig = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
-            let container = try ModelContainer(for: schema, configurations: [configuration])
+            let container = try ModelContainer(
+                for: schema,
+                migrationPlan: VelaMigrationPlan.self,
+                configurations: [persistentConfig]
+            )
             DefaultCategories.seed(into: container.mainContext)
             DefaultCategories.seedDefaultWallets(into: container.mainContext)
             _ = DefaultCategories.ensureSettings(in: container.mainContext)
             try? container.mainContext.save()
-            return container
+            return LoadOutcome(container: container, loadError: nil)
         } catch {
-            fatalError("Could not create Vela ModelContainer: \(error)")
+            let message = error.localizedDescription
+            let inMemoryConfig = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            do {
+                let fallback = try ModelContainer(for: schema, configurations: [inMemoryConfig])
+                DefaultCategories.seed(into: fallback.mainContext)
+                DefaultCategories.seedDefaultWallets(into: fallback.mainContext)
+                _ = DefaultCategories.ensureSettings(in: fallback.mainContext)
+                try? fallback.mainContext.save()
+                return LoadOutcome(container: fallback, loadError: message)
+            } catch {
+                fatalError("Could not initialize even temporary Vela ModelContainer: \(error)")
+            }
         }
     }()
+
+    static var shared: ModelContainer {
+        loadOutcome.container
+    }
+
+    static var loadError: String? {
+        loadOutcome.loadError
+    }
 }
 
 @main
@@ -70,6 +87,8 @@ private struct RootAppShell: View {
     @Binding var isUnlocked: Bool
     @Binding var hasEvaluatedLaunchLock: Bool
     @Binding var isCheckingAuth: Bool
+    @State private var languageStore = LanguageStore.shared
+    @State private var dismissedStorageWarning = false
 
     private var settings: BudgetSettings? {
         settingsList.first
@@ -93,7 +112,40 @@ private struct RootAppShell: View {
 
     var body: some View {
         ZStack {
-            if !lockEnabled || isUnlocked {
+            if let dbError = VelaModelContainer.loadError, !dismissedStorageWarning {
+                VStack(spacing: 16) {
+                    VelaCard(padding: 20) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Image(systemName: "externaldrive.badge.exclamationmark")
+                                .font(.system(size: 32, weight: .light))
+                                .foregroundStyle(VelaColor.caution)
+                            Text(L10n.t("Không thể mở cơ sở dữ liệu", en: "Could not open database"))
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(VelaColor.textPrimary)
+                            Text(L10n.t("Vela đang chạy ở chế độ tạm thời để tránh mất ứng dụng. Bạn có thể vào Cài đặt → Sao lưu & Dữ liệu để khôi phục file JSON.", en: "Vela is running in temporary mode. You can open Settings → Backup & Data to restore a JSON backup."))
+                                .font(.system(size: 14))
+                                .foregroundStyle(VelaColor.textSecondary)
+                            Text(dbError)
+                                .font(.system(size: 12))
+                                .foregroundStyle(VelaColor.textTertiary)
+                            Button {
+                                dismissedStorageWarning = true
+                            } label: {
+                                Text(L10n.t("Tiếp tục chế độ tạm thời", en: "Continue in temporary mode"))
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(VelaColor.primaryButtonText)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 48)
+                                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(VelaColor.primaryButtonFill))
+                            }
+                            .buttonStyle(VelaPressScaleStyle(scale: 0.98))
+                        }
+                    }
+                    .padding(.horizontal, VelaSpacing.screenMargin)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(VelaColor.canvas.ignoresSafeArea())
+            } else if !lockEnabled || isUnlocked {
                 if shouldShowOnboarding {
                     OnboardingView()
                 } else {
@@ -121,13 +173,13 @@ private struct RootAppShell: View {
                     Image(systemName: "lock.shield")
                         .font(.system(size: 40, weight: .light))
                         .foregroundStyle(VelaColor.accent)
-                    Text("Vela đang khóa")
+                    Text(L10n.t("Vela đang khóa", en: "Vela is locked"))
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(VelaColor.textPrimary)
                     Button {
                         authenticate()
                     } label: {
-                        Text("Mở khóa bằng Face ID")
+                        Text(L10n.t("Mở khóa bằng Face ID", en: "Unlock with Face ID"))
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(VelaColor.primaryButtonText)
                             .padding(.horizontal, 24)
@@ -144,6 +196,8 @@ private struct RootAppShell: View {
             }
         }
         .preferredColorScheme(preferredScheme)
+        .environment(\.locale, languageStore.locale)
+        .id(languageStore.resolvedCode)
         .onAppear {
             guard !hasEvaluatedLaunchLock else { return }
             hasEvaluatedLaunchLock = true
@@ -168,7 +222,7 @@ private struct RootAppShell: View {
             do {
                 let success = try await context.evaluatePolicy(
                     .deviceOwnerAuthentication,
-                    localizedReason: "Mở khóa dữ liệu tài chính trong Vela."
+                    localizedReason: L10n.t("Mở khóa dữ liệu tài chính trong Vela.", en: "Unlock your financial data in Vela.")
                 )
                 isUnlocked = success
             } catch {

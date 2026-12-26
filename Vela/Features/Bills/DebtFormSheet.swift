@@ -17,23 +17,23 @@ struct DebtFormSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Thông tin khoản nợ") {
-                    Picker("Loại", selection: $kind) {
+                Section(L10n.t("Thông tin khoản nợ", en: "Debt details")) {
+                    Picker(L10n.t("Loại", en: "Type"), selection: $kind) {
                         ForEach(DebtKind.allCases, id: \.self) { item in
                             Text(item.displayName).tag(item)
                         }
                     }
                     .pickerStyle(.segmented)
 
-                    TextField("Tên người (ví dụ: Minh Anh)", text: $personName)
-                    TextField("Số tiền (ví dụ: 500k)", text: $amountText)
-                    TextField("Ghi chú", text: $note)
+                    TextField(L10n.t("Tên người (ví dụ: Minh Anh)", en: "Person (e.g. Alex)"), text: $personName)
+                    TextField(L10n.t("Số tiền (ví dụ: 500k)", en: "Amount (e.g. 500k)"), text: $amountText)
+                    TextField(L10n.t("Ghi chú", en: "Note"), text: $note)
                 }
 
-                Section("Hạn trả") {
-                    Toggle("Đặt ngày hẹn trả", isOn: $hasDueDate)
+                Section(L10n.t("Hạn trả", en: "Due date")) {
+                    Toggle(L10n.t("Đặt ngày hẹn trả", en: "Set due date"), isOn: $hasDueDate)
                     if hasDueDate {
-                        DatePicker("Ngày hẹn", selection: $dueDate, displayedComponents: .date)
+                        DatePicker(L10n.t("Ngày hẹn", en: "Due date"), selection: $dueDate, displayedComponents: .date)
                     }
                 }
 
@@ -44,19 +44,19 @@ struct DebtFormSheet: View {
                             try? modelContext.save()
                             dismiss()
                         } label: {
-                            Text("Xóa khoản nợ")
+                            Text(L10n.t("Xóa khoản nợ", en: "Delete debt"))
                         }
                     }
                 }
             }
-            .navigationTitle(editingDebt == nil ? "Thêm khoản nợ" : "Sửa khoản nợ")
+            .navigationTitle(editingDebt == nil ? L10n.t("Thêm khoản nợ", en: "Add debt") : L10n.t("Sửa khoản nợ", en: "Edit debt"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Hủy") { dismiss() }
+                    Button(L10n.t("Hủy", en: "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Lưu") { save() }
+                    Button(L10n.t("Lưu", en: "Save")) { save() }
                         .disabled(personName.trimmingCharacters(in: .whitespaces).isEmpty || (VNDFormatter.parseAmount(amountText) ?? 0) <= 0)
                 }
             }

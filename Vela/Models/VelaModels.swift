@@ -10,9 +10,9 @@ enum TransactionType: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var displayName: String {
         switch self {
-        case .expense: return "Chi tiêu"
-        case .income: return "Thu nhập"
-        case .transfer: return "Chuyển ví"
+        case .expense: return L10n.t("Chi tiêu", en: "Expense")
+        case .income: return L10n.t("Thu nhập", en: "Income")
+        case .transfer: return L10n.t("Chuyển ví", en: "Transfer")
         }
     }
 }
@@ -25,10 +25,10 @@ enum PaymentMethod: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .bankTransfer: return "Chuyển khoản"
-        case .card: return "Thẻ"
-        case .cash: return "Tiền mặt"
-        case .other: return "Khác"
+        case .bankTransfer: return L10n.t("Chuyển khoản", en: "Transfer")
+        case .card: return L10n.t("Thẻ", en: "Card")
+        case .cash: return L10n.t("Tiền mặt", en: "Cash")
+        case .other: return L10n.t("Khác", en: "Other")
         }
     }
 
@@ -59,10 +59,10 @@ enum WalletKind: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .bank: return "Ngân hàng"
-        case .cash: return "Tiền mặt"
-        case .creditCard: return "Thẻ tín dụng"
-        case .eWallet: return "Ví điện tử"
+        case .bank: return L10n.t("Ngân hàng", en: "Bank")
+        case .cash: return L10n.t("Tiền mặt", en: "Cash")
+        case .creditCard: return L10n.t("Thẻ tín dụng", en: "Credit Card")
+        case .eWallet: return L10n.t("Ví điện tử", en: "E-Wallet")
         }
     }
 
@@ -82,8 +82,8 @@ enum DebtKind: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .lent: return "Cho vay"
-        case .borrowed: return "Đi vay"
+        case .lent: return L10n.t("Cho vay", en: "Lent")
+        case .borrowed: return L10n.t("Đi vay", en: "Borrowed")
         }
     }
 }
@@ -95,9 +95,9 @@ enum AppAppearance: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .system: return "Theo hệ thống"
-        case .dark: return "Tối"
-        case .light: return "Sáng"
+        case .system: return L10n.t("Theo hệ thống", en: "System")
+        case .dark: return L10n.t("Tối", en: "Dark")
+        case .light: return L10n.t("Sáng", en: "Light")
         }
     }
 }
@@ -108,8 +108,8 @@ enum BillKind: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .utility: return "Hóa đơn"
-        case .subscription: return "Gói đăng ký"
+        case .utility: return L10n.t("Hóa đơn", en: "Bill")
+        case .subscription: return L10n.t("Gói đăng ký", en: "Subscription")
         }
     }
 }
@@ -122,10 +122,10 @@ enum SubscriptionState: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .active: return "Đang dùng"
-        case .trial: return "Dùng thử"
-        case .paused: return "Tạm dừng"
-        case .cancelled: return "Đã hủy"
+        case .active: return L10n.t("Đang dùng", en: "Active")
+        case .trial: return L10n.t("Dùng thử", en: "Trial")
+        case .paused: return L10n.t("Tạm dừng", en: "Paused")
+        case .cancelled: return L10n.t("Đã hủy", en: "Cancelled")
         }
     }
 }
@@ -151,11 +151,11 @@ enum BillCycle: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .monthly: return "Hàng tháng"
-        case .quarterly: return "Hàng quý"
-        case .yearly: return "Hàng năm"
-        case .oneTime: return "Một lần"
-        case .installment: return "Trả góp"
+        case .monthly: return L10n.t("Hàng tháng", en: "Monthly")
+        case .quarterly: return L10n.t("Hàng quý", en: "Quarterly")
+        case .yearly: return L10n.t("Hàng năm", en: "Yearly")
+        case .oneTime: return L10n.t("Một lần", en: "One-time")
+        case .installment: return L10n.t("Trả góp", en: "Installment")
         }
     }
 }
@@ -169,11 +169,11 @@ enum BillStatus: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .overdue: return "Quá hạn"
-        case .dueSoon: return "Sắp đóng"
-        case .upcoming: return "Đang chờ"
-        case .paid: return "Đã đóng"
-        case .completed: return "Hoàn tất"
+        case .overdue: return L10n.t("Quá hạn", en: "Overdue")
+        case .dueSoon: return L10n.t("Sắp đóng", en: "Due soon")
+        case .upcoming: return L10n.t("Đang chờ", en: "Upcoming")
+        case .paid: return L10n.t("Đã đóng", en: "Paid")
+        case .completed: return L10n.t("Hoàn tất", en: "Completed")
         }
     }
 }
@@ -184,8 +184,8 @@ enum BudgetSourceMode: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .fixedBudget: return "Ngân sách cố định"
-        case .periodIncome: return "Theo thu nhập kỳ"
+        case .fixedBudget: return L10n.t("Ngân sách cố định", en: "Fixed budget")
+        case .periodIncome: return L10n.t("Theo thu nhập kỳ", en: "Period income")
         }
     }
 }
@@ -555,7 +555,7 @@ final class SavingsGoal {
     var contributions: [SavingsContribution] = []
 
     var totalSaved: Int64 {
-        contributions.reduce(0) { $0 + $1.amount }
+        max(0, contributions.reduce(0) { $0 + $1.amount })
     }
 
     init(
@@ -597,7 +597,7 @@ final class SavingsContribution {
         self.id = id
         self.goal = goal
         self.wallet = wallet
-        self.amount = max(0, amount)
+        self.amount = amount
         self.date = date
         self.note = note
     }

@@ -17,6 +17,7 @@ struct OnboardingView: View {
 
     @State private var stage: OnboardingStage = .intro
     @State private var setupStep: Int = 0
+    @State private var languageStore = LanguageStore.shared
 
     @State private var bankBalanceText: String = ""
     @State private var cashBalanceText: String = ""
@@ -72,8 +73,23 @@ struct OnboardingView: View {
     private var introStageView: some View {
         VStack(spacing: 0) {
             HStack {
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    languageStore.toggleQuickLanguage()
+                } label: {
+                    Text(languageStore.isEnglish ? "VI" : "EN")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(VelaColor.textPrimary)
+                        .padding(.horizontal, 12)
+                        .frame(height: 32)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(VelaColor.secondarySurface))
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.t("Đổi ngôn ngữ", en: "Switch language"))
+
                 Spacer()
-                Button(onFinish == nil ? "Bỏ qua" : "Đóng") {
+                Button(onFinish == nil ? L10n.t("Bỏ qua", en: "Skip") : L10n.t("Đóng", en: "Close")) {
                     UISelectionFeedbackGenerator().selectionChanged()
                     if let onFinish {
                         onFinish()
@@ -104,12 +120,12 @@ struct OnboardingView: View {
                             )
 
                         VStack(spacing: 8) {
-                            Text("Chào mừng đến với Vela")
+                            Text(L10n.t("Chào mừng đến với Vela", en: "Welcome to Vela"))
                                 .font(.system(size: 28, weight: .semibold))
                                 .tracking(-0.6)
                                 .foregroundStyle(VelaColor.textPrimary)
                                 .multilineTextAlignment(.center)
-                            Text("Theo dõi số dư đa ví, hóa đơn định kỳ và mức chi an toàn mỗi ngày.")
+                            Text(L10n.t("Theo dõi số dư đa ví, hóa đơn định kỳ và mức chi an toàn mỗi ngày.", en: "Track multiple wallets, recurring bills, and your daily safe-to-spend."))
                                 .font(.system(size: 15))
                                 .foregroundStyle(VelaColor.textSecondary)
                                 .multilineTextAlignment(.center)
@@ -122,18 +138,18 @@ struct OnboardingView: View {
                     VStack(alignment: .leading, spacing: 20) {
                         welcomeFeatureRow(
                             symbol: "gauge.with.dots.needle.bottom.50percent",
-                            title: "Mức chi an toàn mỗi ngày",
-                            description: "Biết ngay hôm nay còn được tiêu bao nhiêu mà không lệch ngân sách."
+                            title: L10n.t("Mức chi an toàn mỗi ngày", en: "Daily safe-to-spend"),
+                            description: L10n.t("Biết ngay hôm nay còn được tiêu bao nhiêu mà không lệch ngân sách.", en: "Know how much you can safely spend today without going off budget.")
                         )
                         welcomeFeatureRow(
                             symbol: "bolt",
-                            title: "Ghi thu chi trong 2 giây",
-                            description: "Bàn phím máy tính tích hợp, gõ tự nhiên tiếng Việt và chia nhóm."
+                            title: L10n.t("Ghi thu chi trong 2 giây", en: "Log expenses in 2 seconds"),
+                            description: L10n.t("Bàn phím máy tính, quét hóa đơn ảnh và gõ tự nhiên tiếng Việt.", en: "Calculator keypad, receipt photo OCR, and quick natural text.")
                         )
                         welcomeFeatureRow(
                             symbol: "calendar.badge.clock",
-                            title: "Hóa đơn & gói đăng ký",
-                            description: "Nhắc hạn thanh toán, quy đổi USD và theo dõi sổ nợ rõ ràng."
+                            title: L10n.t("Hóa đơn & gói đăng ký", en: "Bills & subscriptions"),
+                            description: L10n.t("Nhắc hạn thanh toán, quy đổi USD và theo dõi sổ nợ rõ ràng.", en: "Due-date reminders, USD conversion, and clear debt tracking.")
                         )
                     }
                     .padding(.horizontal, 4)
@@ -148,7 +164,7 @@ struct OnboardingView: View {
                         stage = .setup
                     }
                 } label: {
-                    Text(onFinish == nil ? "Thiết lập nhanh" : "Thiết lập lại")
+                    Text(onFinish == nil ? L10n.t("Thiết lập nhanh", en: "Quick setup") : L10n.t("Thiết lập lại", en: "Reconfigure"))
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(VelaColor.primaryButtonText)
                         .frame(maxWidth: .infinity)
@@ -161,7 +177,7 @@ struct OnboardingView: View {
                     Button {
                         complete(seedDemo: true)
                     } label: {
-                        Text("Thử với dữ liệu mẫu")
+                        Text(L10n.t("Thử với dữ liệu mẫu", en: "Try with sample data"))
                             .font(.system(size: 15, weight: .medium))
                             .foregroundStyle(VelaColor.accent)
                             .frame(maxWidth: .infinity)
@@ -210,7 +226,7 @@ struct OnboardingView: View {
                     }
                 }
                 Spacer()
-                Button("Bỏ qua") {
+                Button(L10n.t("Bỏ qua", en: "Skip")) {
                     if let onFinish {
                         onFinish()
                     } else {
@@ -235,7 +251,7 @@ struct OnboardingView: View {
             }
 
             HStack(spacing: 12) {
-                GlassCircleButton(systemName: "chevron.left", accessibilityLabel: "Quay lại", size: 52) {
+                GlassCircleButton(systemName: "chevron.left", accessibilityLabel: L10n.t("Quay lại", en: "Back"), size: 52) {
                     withAnimation(reduceMotion ? nil : VelaMotion.smooth) {
                         if setupStep > 0 {
                             setupStep -= 1
@@ -255,7 +271,7 @@ struct OnboardingView: View {
                         complete(seedDemo: false)
                     }
                 } label: {
-                    Text(setupStep == 0 ? "Tiếp tục" : (onFinish == nil ? "Bắt đầu dùng Vela" : "Lưu thiết lập"))
+                    Text(setupStep == 0 ? L10n.t("Tiếp tục", en: "Continue") : (onFinish == nil ? L10n.t("Bắt đầu dùng Vela", en: "Start using Vela") : L10n.t("Lưu thiết lập", en: "Save setup")))
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(VelaColor.primaryButtonText)
                         .frame(maxWidth: .infinity)
@@ -272,28 +288,28 @@ struct OnboardingView: View {
     private var setupWalletsAndBudget: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Ví & Hạn mức")
+                Text(L10n.t("Ví & Hạn mức", en: "Wallets & Budget"))
                     .font(.system(size: 28, weight: .semibold))
                     .tracking(-0.6)
                     .foregroundStyle(VelaColor.textPrimary)
-                Text("Có thể để trống hoặc chỉnh lại bất cứ lúc nào trong Cài đặt.")
+                Text(L10n.t("Có thể để trống hoặc chỉnh lại bất cứ lúc nào trong Cài đặt.", en: "Leave blank or adjust anytime in Settings."))
                     .font(.system(size: 14))
                     .foregroundStyle(VelaColor.textSecondary)
             }
 
             VelaCard(padding: 16) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Số dư ban đầu")
+                    Text(L10n.t("Số dư ban đầu", en: "Starting balance"))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
-                    balanceField(title: "Ngân hàng", symbol: "building.columns", placeholder: "Ví dụ: 5tr", text: $bankBalanceText)
+                    balanceField(title: L10n.t("Ngân hàng", en: "Bank"), symbol: "building.columns", placeholder: L10n.t("Ví dụ: 5tr", en: "e.g. 5tr"), text: $bankBalanceText)
                     Divider().overlay(VelaColor.hairline)
-                    balanceField(title: "Tiền mặt", symbol: "banknote", placeholder: "Ví dụ: 500k", text: $cashBalanceText)
+                    balanceField(title: L10n.t("Tiền mặt", en: "Cash"), symbol: "banknote", placeholder: L10n.t("Ví dụ: 500k", en: "e.g. 500k"), text: $cashBalanceText)
                     Divider().overlay(VelaColor.hairline)
                     Toggle(isOn: $includeCreditCard) {
                         HStack(spacing: 10) {
                             MonochromeIconWell(systemName: "creditcard", size: 34, iconSize: 15)
-                            Text("Thêm ví Thẻ tín dụng")
+                            Text(L10n.t("Thêm ví Thẻ tín dụng", en: "Add Credit Card wallet"))
                                 .font(.system(size: 15, weight: .medium))
                                 .foregroundStyle(VelaColor.textPrimary)
                         }
@@ -304,7 +320,7 @@ struct OnboardingView: View {
 
             VelaCard(padding: 16) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Hạn mức chi tiêu mỗi tháng")
+                    Text(L10n.t("Hạn mức chi tiêu mỗi tháng", en: "Monthly spending budget"))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
 
@@ -338,7 +354,7 @@ struct OnboardingView: View {
 
                     Divider().overlay(VelaColor.hairline)
 
-                    Text("Ngày nhận lương")
+                    Text(L10n.t("Ngày nhận lương", en: "Payday start"))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
 
@@ -349,7 +365,7 @@ struct OnboardingView: View {
                                 UISelectionFeedbackGenerator().selectionChanged()
                                 periodStartDay = day
                             } label: {
-                                Text("Ngày \(day)")
+                                Text(L10n.t("Ngày \(day)", en: "Day \(day)"))
                                     .font(.system(size: 12.5, weight: .medium))
                                     .monospacedDigit()
                                     .foregroundStyle(isActive ? VelaColor.primaryButtonText : VelaColor.textPrimary)
@@ -368,22 +384,22 @@ struct OnboardingView: View {
     private var setupAppearanceAndReminder: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Giao diện & Thói quen")
+                Text(L10n.t("Giao diện & Thói quen", en: "Appearance & Habits"))
                     .font(.system(size: 28, weight: .semibold))
                     .tracking(-0.6)
                     .foregroundStyle(VelaColor.textPrimary)
-                Text("Một lời nhắc nhẹ mỗi tối giúp bạn giữ sổ chi đều đặn hơn.")
+                Text(L10n.t("Một lời nhắc nhẹ mỗi tối giúp bạn giữ sổ chi đều đặn hơn.", en: "A gentle nightly reminder helps keep your ledger up to date."))
                     .font(.system(size: 14))
                     .foregroundStyle(VelaColor.textSecondary)
             }
 
             VelaCard(padding: 18) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Chế độ màu")
+                    Text(L10n.t("Chế độ màu", en: "Appearance"))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
 
-                    Picker("Giao diện", selection: $selectedAppearance) {
+                    Picker(L10n.t("Giao diện", en: "Appearance"), selection: $selectedAppearance) {
                         ForEach(AppAppearance.allCases, id: \.self) { item in
                             Text(item.displayName).tag(item)
                         }
@@ -399,10 +415,10 @@ struct OnboardingView: View {
             VelaCard(padding: 18) {
                 Toggle(isOn: $enableDailyReminder) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Nhắc ghi chi tiêu mỗi tối")
+                        Text(L10n.t("Nhắc ghi chi tiêu mỗi tối", en: "Nightly spending reminder"))
                             .font(.system(size: 15, weight: .medium))
                             .foregroundStyle(VelaColor.textPrimary)
-                        Text("Thông báo nhẹ lúc 21:00 · Đổi giờ trong Cài đặt")
+                        Text(L10n.t("Thông báo nhẹ lúc 21:00 · Đổi giờ trong Cài đặt", en: "Gentle alert at 21:00 · Change in Settings"))
                             .font(.system(size: 12))
                             .foregroundStyle(VelaColor.textSecondary)
                     }
@@ -414,7 +430,7 @@ struct OnboardingView: View {
                 Button {
                     complete(seedDemo: true)
                 } label: {
-                    Text("Thử trước với dữ liệu mẫu")
+                    Text(L10n.t("Thử trước với dữ liệu mẫu", en: "Try with sample data"))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(VelaColor.accent)
                         .frame(maxWidth: .infinity)

@@ -74,6 +74,33 @@ enum VNDFormatter {
         return value
     }
 
+    static func parseSignedAmount(_ raw: String) -> Int64? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        let isNegative: Bool
+        let magnitudeText: String
+        if trimmed.hasPrefix("-") {
+            isNegative = true
+            magnitudeText = String(trimmed.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
+        } else if trimmed.hasPrefix("+") {
+            isNegative = false
+            magnitudeText = String(trimmed.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            isNegative = false
+            magnitudeText = trimmed
+        }
+
+        guard !magnitudeText.isEmpty,
+              !magnitudeText.hasPrefix("-"),
+              !magnitudeText.hasPrefix("+"),
+              let value = parseAmount(magnitudeText) else {
+            return nil
+        }
+        if value == 0 { return 0 }
+        return isNegative ? -value : value
+    }
+
     private static func formatDigits(_ value: Int64) -> String {
         let str = String(value)
         var result = ""

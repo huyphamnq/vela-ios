@@ -35,18 +35,18 @@ struct PayBillSheet: View {
                     Text(bill.name)
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(VelaColor.textPrimary)
-                    Text(bill.isVariableAmount ? "Nhập số tiền thực tế kỳ này" : "Xác nhận thanh toán")
+                    Text(bill.isVariableAmount ? L10n.t("Nhập số tiền thực tế kỳ này", en: "Enter actual amount for this period") : L10n.t("Xác nhận thanh toán", en: "Confirm payment"))
                         .font(.system(size: 13))
                         .foregroundStyle(VelaColor.textSecondary)
                 }
                 Spacer()
-                GlassCircleButton(systemName: "xmark", accessibilityLabel: "Đóng", size: 38) {
+                GlassCircleButton(systemName: "xmark", accessibilityLabel: L10n.t("Đóng", en: "Close"), size: 38) {
                     dismiss()
                 }
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text(bill.sharedTotalMembers > 1 ? "Tổng hóa đơn" : "Số tiền")
+                Text(bill.sharedTotalMembers > 1 ? L10n.t("Tổng hóa đơn", en: "Total bill") : L10n.t("Số tiền", en: "Amount"))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(VelaColor.textSecondary)
                 TextField("650000", text: $amountText)
@@ -63,13 +63,16 @@ struct PayBillSheet: View {
                 let otherShare = max(0, total - userShare)
                 VelaCard(radius: 14, padding: 12) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Toggle("Tự tạo khoản thu lại bên Sổ nợ", isOn: $createSplitDebt)
+                        Toggle(L10n.t("Tự tạo khoản thu lại bên Sổ nợ", en: "Create receivable in Debts"), isOn: $createSplitDebt)
                             .font(.system(size: 14, weight: .medium))
                             .tint(VelaColor.accent)
                         Text(
                             createSplitDebt
-                                ? "Ví trừ \(VNDFormatter.format(total)) · Tạo sổ nợ thu lại \(VNDFormatter.format(otherShare)) (\(bill.sharedTotalMembers - 1) người)"
-                                : "Chỉ ghi phần của bạn: \(VNDFormatter.format(userShare))"
+                                ? L10n.t(
+                                    "Ví trừ \(VNDFormatter.format(total)) · Tạo sổ nợ thu lại \(VNDFormatter.format(otherShare)) (\(bill.sharedTotalMembers - 1) người)",
+                                    en: "Wallet deducts \(VNDFormatter.format(total)) · Receivable \(VNDFormatter.format(otherShare)) (\(bill.sharedTotalMembers - 1) people)"
+                                )
+                                : L10n.t("Chỉ ghi phần của bạn: \(VNDFormatter.format(userShare))", en: "Record your share only: \(VNDFormatter.format(userShare))")
                         )
                         .font(.system(size: 12))
                         .monospacedDigit()
@@ -79,23 +82,23 @@ struct PayBillSheet: View {
             }
 
             if !activeWallets.isEmpty {
-                Picker("Thanh toán từ ví", selection: $selectedWalletID) {
+                Picker(L10n.t("Thanh toán từ ví", en: "Pay from wallet"), selection: $selectedWalletID) {
                     ForEach(activeWallets) { w in
-                        Text(w.name).tag(Optional(w.id))
+                        Text(L10n.walletDisplayName(w.name)).tag(Optional(w.id))
                     }
                 }
                 .pickerStyle(.menu)
                 .tint(VelaColor.accent)
             }
 
-            Picker("Phương thức", selection: $paymentMethod) {
+            Picker(L10n.t("Phương thức", en: "Method"), selection: $paymentMethod) {
                 ForEach(PaymentMethod.allCases, id: \.self) { method in
                     Text(method.displayName).tag(method)
                 }
             }
             .pickerStyle(.segmented)
 
-            DatePicker("Ngày đóng", selection: $paidDate, displayedComponents: .date)
+            DatePicker(L10n.t("Ngày đóng", en: "Payment date"), selection: $paidDate, displayedComponents: .date)
                 .font(.system(size: 15))
                 .foregroundStyle(VelaColor.textPrimary)
 
@@ -104,14 +107,15 @@ struct PayBillSheet: View {
             Button {
                 confirmPayment()
             } label: {
-                Text("Xác nhận đã đóng")
+                Text(L10n.t("Xác nhận đã đóng", en: "Confirm payment"))
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(VelaColor.onAccent)
+                    .foregroundStyle(VelaColor.primaryButtonText)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(Capsule().fill(VelaColor.accent))
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(VelaColor.primaryButtonFill))
+                    .opacity((parsedAmount ?? 0) > 0 ? 1.0 : 0.40)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(VelaPressScaleStyle(scale: 0.98))
             .disabled((parsedAmount ?? 0) <= 0)
         }
         .padding(VelaSpacing.screenMargin)
@@ -166,7 +170,7 @@ struct PayBillSheet: View {
         )
 
         try? modelContext.save()
-        NotificationService.rescheduleBillReminders(for: allBills)
+        NotificationService.rescheduleBillReminders(for: allBills, settings: settings)
         dismiss()
     }
 }

@@ -19,13 +19,13 @@ struct GoalFormSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Quỹ mục tiêu") {
-                    TextField("Tên (ví dụ: Du lịch Nhật)", text: $name)
-                    TextField("Số tiền đích (ví dụ: 35tr)", text: $targetText)
-                    TextField("Trích mỗi kỳ (ví dụ: 2tr)", text: $plannedPerPeriodText)
+                Section(L10n.t("Quỹ mục tiêu", en: "Savings goal")) {
+                    TextField(L10n.t("Tên (ví dụ: Du lịch Nhật)", en: "Name (e.g. Japan trip)"), text: $name)
+                    TextField(L10n.t("Số tiền đích (ví dụ: 35tr)", en: "Target amount (e.g. 35tr)"), text: $targetText)
+                    TextField(L10n.t("Trích mỗi kỳ (ví dụ: 2tr)", en: "Planned per period (e.g. 2tr)"), text: $plannedPerPeriodText)
                 }
 
-                Section("Biểu tượng") {
+                Section(L10n.t("Biểu tượng", en: "Icon")) {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 12) {
                         ForEach(symbolOptions, id: \.self) { sym in
                             Button {
@@ -46,10 +46,10 @@ struct GoalFormSheet: View {
                     .padding(.vertical, 4)
                 }
 
-                Section("Hạn mục tiêu") {
-                    Toggle("Đặt ngày đích", isOn: $hasTargetDate)
+                Section(L10n.t("Hạn mục tiêu", en: "Target date")) {
+                    Toggle(L10n.t("Đặt ngày đích", en: "Set target date"), isOn: $hasTargetDate)
                     if hasTargetDate {
-                        DatePicker("Ngày đích", selection: $targetDate, displayedComponents: .date)
+                        DatePicker(L10n.t("Ngày đích", en: "Target date"), selection: $targetDate, displayedComponents: .date)
                     }
                 }
 
@@ -60,19 +60,19 @@ struct GoalFormSheet: View {
                             try? modelContext.save()
                             dismiss()
                         } label: {
-                            Text("Xóa mục tiêu")
+                            Text(L10n.t("Xóa mục tiêu", en: "Delete goal"))
                         }
                     }
                 }
             }
-            .navigationTitle(editingGoal == nil ? "Mục tiêu mới" : "Sửa mục tiêu")
+            .navigationTitle(editingGoal == nil ? L10n.t("Mục tiêu mới", en: "New goal") : L10n.t("Sửa mục tiêu", en: "Edit goal"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Hủy") { dismiss() }
+                    Button(L10n.t("Hủy", en: "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Lưu") { save() }
+                    Button(L10n.t("Lưu", en: "Save")) { save() }
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || (VNDFormatter.parseAmount(targetText) ?? 0) <= 0)
                 }
             }

@@ -170,4 +170,16 @@ final class BackupServiceTests: XCTestCase {
         XCTAssertFalse(jsonString.lowercased().contains("secret"))
         XCTAssertFalse(jsonString.lowercased().contains("token"))
     }
+
+    func testRestoreWithoutAppearanceDefaultsToSystemAndCompletedOnboarding() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let payload = """
+        {"schemaVersion":3,"exportedAt":"2026-12-26T00:00:00Z","categories":[],"transactions":[],"bills":[],"billPayments":[],"goals":[],"contributions":[],"settings":{"id":"00000000-0000-0000-0000-000000000001","sourceModeRaw":"fixedBudget","monthlyBudgetAmount":10000000,"periodStartDay":1,"dueSoonWindowDays":7,"appLockEnabled":false}}
+        """
+        try BackupService.importJSON(Data(payload.utf8), into: context)
+        let restoredSettings = try XCTUnwrap(context.fetch(FetchDescriptor<BudgetSettings>()).first)
+        XCTAssertEqual(restoredSettings.appearance, .system)
+        XCTAssertTrue(restoredSettings.hasCompletedOnboarding)
+    }
 }

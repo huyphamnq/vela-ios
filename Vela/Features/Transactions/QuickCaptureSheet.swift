@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftData
 import SwiftUI
 import UIKit
@@ -17,6 +18,7 @@ struct QuickCaptureSheet: View {
     @State private var viewModel = QuickCaptureViewModel()
     @State private var isShowingNLBar = false
     @State private var isShowingSplitPanel = false
+    @State private var selectedReceiptPhoto: PhotosPickerItem? = nil
 
     private var settings: BudgetSettings {
         settingsList.first ?? BudgetSettings()
@@ -55,7 +57,19 @@ struct QuickCaptureSheet: View {
                     }
                 }
 
-                GlassCircleButton(systemName: "text.cursor", accessibilityLabel: "Gõ nhanh", size: 40) {
+                PhotosPicker(selection: $selectedReceiptPhoto, matching: .images) {
+                    Image(systemName: "doc.viewfinder")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(VelaColor.textPrimary)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(colorScheme == .dark ? VelaColor.secondarySurface : VelaColor.card))
+                        .overlay(Circle().strokeBorder(colorScheme == .dark ? VelaColor.hairline : Color.clear, lineWidth: 0.5))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Circle())
+                }
+                .accessibilityLabel(L10n.t("Quét ảnh hóa đơn", en: "Scan receipt image"))
+
+                GlassCircleButton(systemName: "text.cursor", accessibilityLabel: L10n.t("Gõ nhanh", en: "Quick text input"), size: 40) {
                     UISelectionFeedbackGenerator().selectionChanged()
                     withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
                         isShowingNLBar.toggle()
@@ -63,7 +77,7 @@ struct QuickCaptureSheet: View {
                 }
                 .tint(isShowingNLBar ? VelaColor.accent : VelaColor.textPrimary)
 
-                GlassCircleButton(systemName: "xmark", accessibilityLabel: "Đóng", size: 40) {
+                GlassCircleButton(systemName: "xmark", accessibilityLabel: L10n.t("Đóng", en: "Close"), size: 40) {
                     dismiss()
                 }
             }
@@ -71,7 +85,7 @@ struct QuickCaptureSheet: View {
 
             if isShowingNLBar {
                 HStack(spacing: 8) {
-                    TextField("Ví dụ: cà phê sáng 45k", text: $viewModel.naturalInputText)
+                    TextField(L10n.t("Ví dụ: cà phê sáng 45k", en: "e.g. morning coffee 45k"), text: $viewModel.naturalInputText)
                         .font(.system(size: 14))
                         .foregroundStyle(VelaColor.textPrimary)
                         .submitLabel(.go)
@@ -96,7 +110,7 @@ struct QuickCaptureSheet: View {
                         if viewModel.isParsing {
                             ProgressView().controlSize(.small)
                         } else {
-                            Text("Phân tích")
+                            Text(L10n.t("Phân tích", en: "Parse"))
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(VelaColor.accent)
                         }
@@ -140,6 +154,15 @@ struct QuickCaptureSheet: View {
                 }
             }
 
+            if viewModel.isParsing && !isShowingNLBar {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(L10n.t("Đang đọc hóa đơn...", en: "Reading receipt..."))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(VelaColor.textSecondary)
+                }
+            }
+
             // Conditional bill match pill
             if let match = viewModel.matchedBill, viewModel.mode == .expense {
                 Button {
@@ -148,7 +171,7 @@ struct QuickCaptureSheet: View {
                     HStack(spacing: 6) {
                         Image(systemName: viewModel.linkMatchedBill ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 13))
-                        Text("Khớp hóa đơn: \(match.billName)")
+                        Text(L10n.t("Khớp hóa đơn: \(match.billName)", en: "Matches bill: \(match.billName)"))
                             .font(.system(size: 12, weight: .medium))
                     }
                     .foregroundStyle(viewModel.linkMatchedBill ? VelaColor.accent : VelaColor.textSecondary)
@@ -169,14 +192,14 @@ struct QuickCaptureSheet: View {
                                     viewModel.selectedWalletID = wallet.id
                                     viewModel.syncPaymentMethod(for: wallet)
                                 } label: {
-                                    Label(wallet.name, systemImage: wallet.sfSymbol)
+                                    Label(L10n.walletDisplayName(wallet.name), systemImage: wallet.sfSymbol)
                                 }
                             }
                         } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: selectedWallet?.sfSymbol ?? "wallet.pass")
                                     .font(.system(size: 13))
-                                Text(selectedWallet?.name ?? "Ví")
+                                Text(selectedWallet.map { L10n.walletDisplayName($0.name) } ?? L10n.t("Ví", en: "Wallet"))
                                     .font(.system(size: 13, weight: .medium))
                                     .lineLimit(1)
                             }
@@ -201,7 +224,7 @@ struct QuickCaptureSheet: View {
                                 isShowingSplitPanel.toggle()
                             }
                         } label: {
-                            Text(viewModel.splitMembersCount > 1 ? "÷\(viewModel.splitMembersCount)" : "Chia")
+                            Text(viewModel.splitMembersCount > 1 ? "÷\(viewModel.splitMembersCount)" : L10n.t("Chia", en: "Split"))
                                 .font(.system(size: 13, weight: .semibold))
                                 .monospacedDigit()
                                 .foregroundStyle((isShowingSplitPanel || viewModel.splitMembersCount > 1) ? VelaColor.accent : VelaColor.textPrimary)
@@ -216,7 +239,7 @@ struct QuickCaptureSheet: View {
                     }
                 }
 
-                TextField("Ghi chú...", text: $viewModel.noteText)
+                TextField(L10n.t("Ghi chú...", en: "Note..."), text: $viewModel.noteText)
                     .font(.system(size: 14))
                     .foregroundStyle(VelaColor.textPrimary)
                     .padding(.horizontal, 12)
@@ -231,19 +254,22 @@ struct QuickCaptureSheet: View {
                 VelaCard(radius: 14, padding: 12) {
                     VStack(alignment: .leading, spacing: 8) {
                         Stepper(
-                            "Chia nhóm: \(viewModel.splitMembersCount) người",
+                            L10n.t("Chia nhóm: \(viewModel.splitMembersCount) người", en: "Split: \(viewModel.splitMembersCount) people"),
                             value: $viewModel.splitMembersCount,
                             in: 1...12
                         )
                         .font(.system(size: 13, weight: .medium))
 
                         if viewModel.splitMembersCount > 1 {
-                            Toggle("Tạo khoản thu lại bên Sổ nợ", isOn: $viewModel.splitCreateDebt)
+                            Toggle(L10n.t("Tạo khoản thu lại bên Sổ nợ", en: "Create receivable in Debts"), isOn: $viewModel.splitCreateDebt)
                                 .font(.system(size: 13))
                                 .tint(VelaColor.accent)
 
                             if viewModel.computedAmount > 0 {
-                                Text("Phần bạn: \(VNDFormatter.format(viewModel.splitUserShare)) · Thu lại: \(VNDFormatter.format(viewModel.splitOtherShare))")
+                                Text(L10n.t(
+                                    "Phần bạn: \(VNDFormatter.format(viewModel.splitUserShare)) · Thu lại: \(VNDFormatter.format(viewModel.splitOtherShare))",
+                                    en: "Your share: \(VNDFormatter.format(viewModel.splitUserShare)) · To collect: \(VNDFormatter.format(viewModel.splitOtherShare))"
+                                ))
                                     .font(.system(size: 12))
                                     .monospacedDigit()
                                     .foregroundStyle(VelaColor.textSecondary)
@@ -264,11 +290,11 @@ struct QuickCaptureSheet: View {
 
             Button {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                if viewModel.save(context: modelContext, categories: categories, wallets: activeWallets, bills: bills) {
+                if viewModel.save(context: modelContext, categories: categories, wallets: activeWallets, bills: bills, settings: settings) {
                     dismiss()
                 }
             } label: {
-                Text(viewModel.hasOperator ? "Tính & Lưu" : "Lưu")
+                Text(viewModel.hasOperator ? L10n.t("Tính & Lưu", en: "Calculate & Save") : L10n.t("Lưu", en: "Save"))
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(VelaColor.primaryButtonText)
                     .frame(maxWidth: .infinity)
@@ -294,6 +320,26 @@ struct QuickCaptureSheet: View {
             }
             if initialType != .transfer, let firstCat = categories.first(where: { !$0.isHidden && $0.kind == initialType }) {
                 viewModel.selectedCategoryID = firstCat.id
+            }
+        }
+        .onChange(of: selectedReceiptPhoto) { _, newItem in
+            guard let newItem else { return }
+            Task {
+                defer { selectedReceiptPhoto = nil }
+                do {
+                    if let data = try await newItem.loadTransferable(type: Data.self) {
+                        await viewModel.applyReceiptImageData(
+                            data,
+                            categories: categories,
+                            bills: bills,
+                            settings: settings
+                        )
+                    } else {
+                        viewModel.errorMessage = ReceiptOCRError.invalidImage.localizedDescription
+                    }
+                } catch {
+                    viewModel.errorMessage = error.localizedDescription
+                }
             }
         }
     }
@@ -385,17 +431,17 @@ struct QuickCaptureSheet: View {
             HStack(spacing: 10) {
                 Menu {
                     ForEach(activeWallets) { w in
-                        Button(w.name) { viewModel.selectedWalletID = w.id }
+                        Button(L10n.walletDisplayName(w.name)) { viewModel.selectedWalletID = w.id }
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Từ ví")
+                        Text(L10n.t("Từ ví", en: "From wallet"))
                             .font(.system(size: 11))
                             .foregroundStyle(VelaColor.textSecondary)
                         HStack(spacing: 6) {
                             Image(systemName: selectedWallet?.sfSymbol ?? "wallet.pass")
                                 .font(.system(size: 14))
-                            Text(selectedWallet?.name ?? "Chọn ví")
+                            Text(selectedWallet.map { L10n.walletDisplayName($0.name) } ?? L10n.t("Chọn ví", en: "Select wallet"))
                                 .font(.system(size: 14, weight: .semibold))
                                 .lineLimit(1)
                         }
@@ -412,17 +458,17 @@ struct QuickCaptureSheet: View {
 
                 Menu {
                     ForEach(activeWallets) { w in
-                        Button(w.name) { viewModel.destinationWalletID = w.id }
+                        Button(L10n.walletDisplayName(w.name)) { viewModel.destinationWalletID = w.id }
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Đến ví")
+                        Text(L10n.t("Đến ví", en: "To wallet"))
                             .font(.system(size: 11))
                             .foregroundStyle(VelaColor.textSecondary)
                         HStack(spacing: 6) {
                             Image(systemName: destWallet?.sfSymbol ?? "wallet.pass")
                                 .font(.system(size: 14))
-                            Text(destWallet?.name ?? "Chọn ví")
+                            Text(destWallet.map { L10n.walletDisplayName($0.name) } ?? L10n.t("Chọn ví", en: "Select wallet"))
                                 .font(.system(size: 14, weight: .semibold))
                                 .lineLimit(1)
                         }
@@ -491,7 +537,9 @@ struct QuickCaptureSheet: View {
     }
 
     private func shortCatName(_ name: String) -> String {
-        if name == "Hóa đơn & Nhà cửa" { return "Hóa đơn" }
-        return name
+        let localized = L10n.categoryName(name)
+        if name == "Hóa đơn & Nhà cửa" { return L10n.t("Hóa đơn", en: "Bills") }
+        if L10n.isEnglish && name == "Ăn uống" { return "Food" }
+        return localized
     }
 }

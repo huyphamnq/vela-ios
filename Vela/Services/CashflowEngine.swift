@@ -7,9 +7,9 @@ enum BurnPace: String, Equatable, Sendable {
 
     var displayLabel: String {
         switch self {
-        case .good: return "Nhịp tốt"
-        case .fast: return "Hơi nhanh"
-        case .risk: return "Cảnh báo"
+        case .good: return L10n.t("Nhịp tốt", en: "On track")
+        case .fast: return L10n.t("Hơi nhanh", en: "Fast pace")
+        case .risk: return L10n.t("Cảnh báo", en: "At risk")
         }
     }
 }
@@ -189,9 +189,12 @@ enum CashflowEngine {
         var totalDepositedInPeriod: Int64 = 0
         var reservedGoals: Int64 = 0
         for goal in goals {
-            let deposited = goal.contributions
-                .filter { period.contains($0.date) }
-                .reduce(Int64(0)) { $0 + $1.amount }
+            let deposited = max(
+                Int64(0),
+                goal.contributions
+                    .filter { period.contains($0.date) }
+                    .reduce(Int64(0)) { $0 + $1.amount }
+            )
             totalDepositedInPeriod += deposited
             reservedGoals += max(0, goal.plannedPerPeriod - deposited)
         }

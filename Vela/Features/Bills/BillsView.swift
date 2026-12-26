@@ -9,9 +9,9 @@ enum BillsSectionMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .bills: return "Hóa đơn"
-        case .subscriptions: return "Đăng ký"
-        case .debts: return "Sổ nợ"
+        case .bills: return L10n.t("Hóa đơn", en: "Bills")
+        case .subscriptions: return L10n.t("Đăng ký", en: "Subscriptions")
+        case .debts: return L10n.t("Sổ nợ", en: "Debts")
         }
     }
 }
@@ -25,9 +25,9 @@ enum BillFilter: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .upcoming: return "Sắp đóng"
-        case .paid: return "Đã đóng"
-        case .all: return "Tất cả"
+        case .upcoming: return L10n.t("Sắp đóng", en: "Upcoming")
+        case .paid: return L10n.t("Đã đóng", en: "Paid")
+        case .all: return L10n.t("Tất cả", en: "All")
         }
     }
 }
@@ -130,9 +130,9 @@ struct BillsView: View {
 
     private var addAccessibilityLabel: String {
         switch sectionMode {
-        case .bills: return "Thêm hóa đơn"
-        case .subscriptions: return "Thêm gói đăng ký"
-        case .debts: return "Thêm khoản nợ"
+        case .bills: return L10n.t("Thêm hóa đơn", en: "Add bill")
+        case .subscriptions: return L10n.t("Thêm gói đăng ký", en: "Add subscription")
+        case .debts: return L10n.t("Thêm khoản nợ", en: "Add debt")
         }
     }
 
@@ -156,11 +156,11 @@ struct BillsView: View {
         VelaCard(padding: 20) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("Còn lại kỳ này")
+                    Text(L10n.t("Còn lại kỳ này", en: "Remaining this period"))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
                     Spacer()
-                    Text("\(paidThisPeriod.count)/\(max(totalCount, paidThisPeriod.count)) đã đóng")
+                    Text(L10n.t("\(paidThisPeriod.count)/\(max(totalCount, paidThisPeriod.count)) đã đóng", en: "\(paidThisPeriod.count)/\(max(totalCount, paidThisPeriod.count)) paid"))
                         .font(.system(size: 12, weight: .medium))
                         .monospacedDigit()
                         .foregroundStyle(VelaColor.textSecondary)
@@ -192,9 +192,9 @@ struct BillsView: View {
         }
 
         if filter == .upcoming || filter == .all {
-            unpaidSection(title: "Sắp đóng", items: dueThisPeriod, settings: settings, emptyText: "Không có hóa đơn sắp đến hạn")
+            unpaidSection(title: L10n.t("Sắp đóng", en: "Upcoming"), items: dueThisPeriod, settings: settings, emptyText: L10n.t("Không có hóa đơn sắp đến hạn", en: "No upcoming bills"))
             if !dueLater.isEmpty {
-                unpaidSection(title: "Kỳ sau", items: dueLater, settings: settings, emptyText: nil)
+                unpaidSection(title: L10n.t("Kỳ sau", en: "Next period"), items: dueLater, settings: settings, emptyText: nil)
             }
         }
         if filter == .paid || filter == .all {
@@ -219,11 +219,11 @@ struct BillsView: View {
         VelaCard(radius: VelaRadius.card, padding: 20) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("Chi phí đăng ký / tháng")
+                    Text(L10n.t("Chi phí đăng ký / tháng", en: "Monthly subscriptions"))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
                     Spacer()
-                    Text("\(summary.activeCount) đang dùng")
+                    Text(L10n.t("\(summary.activeCount) đang dùng", en: "\(summary.activeCount) active"))
                         .font(.system(size: 12, weight: .medium))
                         .monospacedDigit()
                         .foregroundStyle(VelaColor.textSecondary)
@@ -235,14 +235,14 @@ struct BillsView: View {
                 VNDAmountText(amount: summary.monthlyTotalVND, fontSize: 30)
 
                 HStack(spacing: 8) {
-                    Text("≈ \(VNDFormatter.format(summary.yearlyTotalVND)) / năm")
+                    Text(L10n.t("≈ \(VNDFormatter.format(summary.yearlyTotalVND)) / năm", en: "≈ \(VNDFormatter.format(summary.yearlyTotalVND)) / yr"))
                         .font(.system(size: 13))
                         .monospacedDigit()
                         .foregroundStyle(VelaColor.textSecondary)
                     Spacer(minLength: 4)
                     if summary.monthlySavedVND > 0 {
                         StatusPill(
-                            text: "Tiết kiệm \(VNDFormatter.formatCompact(summary.monthlySavedVND))/th",
+                            text: L10n.t("Tiết kiệm \(VNDFormatter.formatCompact(summary.monthlySavedVND))/th", en: "Saving \(VNDFormatter.formatCompact(summary.monthlySavedVND))/mo"),
                             tint: VelaColor.positive,
                             background: VelaColor.positive.opacity(0.14),
                             showDot: false
@@ -256,7 +256,7 @@ struct BillsView: View {
         if !upcomingByWallet.isEmpty {
             VelaCard(radius: 16, padding: 14) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Sắp trừ 7 ngày tới theo ví")
+                    Text(L10n.t("Sắp trừ 7 ngày tới theo ví", en: "Next 7 days by wallet"))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
                     ForEach(upcomingByWallet, id: \.walletName) { entry in
@@ -277,7 +277,7 @@ struct BillsView: View {
 
         if !trialSubs.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Dùng thử sắp hết hạn")
+                Text(L10n.t("Dùng thử sắp hết hạn", en: "Trials ending soon"))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(VelaColor.textSecondary)
 
@@ -325,9 +325,9 @@ struct BillsView: View {
                                 Button {
                                     sub.subscriptionState = .cancelled
                                     try? modelContext.save()
-                                    NotificationService.rescheduleBillReminders(for: bills)
+                                    NotificationService.rescheduleBillReminders(for: bills, settings: settings)
                                 } label: {
-                                    Text("Hủy")
+                                    Text(L10n.t("Hủy", en: "Cancel"))
                                         .font(.system(size: 12, weight: .medium))
                                         .foregroundStyle(VelaColor.overdue)
                                         .padding(.horizontal, 12)
@@ -340,9 +340,9 @@ struct BillsView: View {
                                     sub.subscriptionState = .active
                                     sub.trialEndDate = nil
                                     try? modelContext.save()
-                                    NotificationService.rescheduleBillReminders(for: bills)
+                                    NotificationService.rescheduleBillReminders(for: bills, settings: settings)
                                 } label: {
-                                    Text("Trả phí")
+                                    Text(L10n.t("Trả phí", en: "Keep paid"))
                                         .font(.system(size: 12, weight: .medium))
                                         .foregroundStyle(VelaColor.textPrimary)
                                         .padding(.horizontal, 12)
@@ -365,17 +365,17 @@ struct BillsView: View {
         }
 
         VStack(alignment: .leading, spacing: 10) {
-            Text("Đang đăng ký")
+            Text(L10n.t("Đang đăng ký", en: "Active subscriptions"))
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(VelaColor.textSecondary)
 
             if activeSubs.isEmpty {
                 VelaCard(padding: 20) {
                     VStack(spacing: 6) {
-                        Text("Chưa có gói đăng ký nào")
+                        Text(L10n.t("Chưa có gói đăng ký nào", en: "No subscriptions yet"))
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(VelaColor.textPrimary)
-                        Text("Chạm nút + để chọn nhanh Claude Pro, YouTube Premium, iCloud+...")
+                        Text(L10n.t("Chạm nút + để chọn nhanh Claude Pro, YouTube Premium, iCloud+...", en: "Tap + to quickly add Claude Pro, YouTube Premium, iCloud+..."))
                             .font(.system(size: 13))
                             .foregroundStyle(VelaColor.textSecondary)
                             .multilineTextAlignment(.center)
@@ -413,7 +413,7 @@ struct BillsView: View {
                                             .monospacedDigit()
                                             .foregroundStyle(VelaColor.textPrimary)
                                         if sub.sharedTotalMembers > 1 {
-                                            Text("Tổng \(VNDFormatter.formatCompact(totalVND))")
+                                            Text(L10n.t("Tổng \(VNDFormatter.formatCompact(totalVND))", en: "Total \(VNDFormatter.formatCompact(totalVND))"))
                                                 .font(.system(size: 11))
                                                 .monospacedDigit()
                                                 .foregroundStyle(VelaColor.textTertiary)
@@ -450,7 +450,7 @@ struct BillsView: View {
 
         if !inactiveSubs.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Tạm dừng & Đã hủy")
+                Text(L10n.t("Tạm dừng & Đã hủy", en: "Paused & Cancelled"))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(VelaColor.textSecondary)
 
@@ -468,7 +468,7 @@ struct BillsView: View {
                                             .font(.system(size: 15, weight: .medium))
                                             .foregroundStyle(VelaColor.textSecondary)
                                             .lineLimit(1)
-                                        Text("\(sub.subscriptionState.displayName) · Tiết kiệm \(VNDFormatter.formatCompact(saved))/th")
+                                        Text(L10n.t("\(sub.subscriptionState.displayName) · Tiết kiệm \(VNDFormatter.formatCompact(saved))/th", en: "\(sub.subscriptionState.displayName) · Saving \(VNDFormatter.formatCompact(saved))/mo"))
                                             .font(.system(size: 12))
                                             .monospacedDigit()
                                             .foregroundStyle(VelaColor.textTertiary)
@@ -483,9 +483,9 @@ struct BillsView: View {
                             Button {
                                 sub.subscriptionState = .active
                                 try? modelContext.save()
-                                NotificationService.rescheduleBillReminders(for: bills)
+                                NotificationService.rescheduleBillReminders(for: bills, settings: settings)
                             } label: {
-                                Text("Bật lại")
+                                Text(L10n.t("Bật lại", en: "Resume"))
                                     .font(.system(size: 12, weight: .medium))
                                     .foregroundStyle(VelaColor.textPrimary)
                                     .padding(.horizontal, 12)
@@ -517,7 +517,7 @@ struct BillsView: View {
         VelaCard(padding: 20) {
             HStack {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Đang cho vay")
+                    Text(L10n.t("Đang cho vay", en: "Owed to you"))
                         .font(.system(size: 12))
                         .foregroundStyle(VelaColor.textSecondary)
                     Text(VNDFormatter.format(totalLent))
@@ -530,7 +530,7 @@ struct BillsView: View {
                 Rectangle().fill(VelaColor.hairline).frame(width: 1, height: 38)
 
                 VStack(alignment: .trailing, spacing: 6) {
-                    Text("Đang đi vay")
+                    Text(L10n.t("Đang đi vay", en: "You owe"))
                         .font(.system(size: 12))
                         .foregroundStyle(VelaColor.textSecondary)
                     Text(VNDFormatter.format(totalBorrowed))
@@ -543,13 +543,13 @@ struct BillsView: View {
         }
 
         VStack(alignment: .leading, spacing: 10) {
-            Text("Chưa thanh toán")
+            Text(L10n.t("Chưa thanh toán", en: "Unsettled"))
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(VelaColor.textSecondary)
 
             if activeDebts.isEmpty {
                 VelaCard(padding: 20) {
-                    Text("Không có khoản vay / cho vay nào")
+                    Text(L10n.t("Không có khoản vay / cho vay nào", en: "No active debts"))
                         .font(.system(size: 14))
                         .foregroundStyle(VelaColor.textSecondary)
                         .frame(maxWidth: .infinity)
@@ -587,7 +587,7 @@ struct BillsView: View {
                             Button {
                                 settlingDebt = debt
                             } label: {
-                                Text("Đã trả")
+                                Text(L10n.t("Đã trả", en: "Settle"))
                                     .font(.system(size: 12, weight: .medium))
                                     .foregroundStyle(VelaColor.textPrimary)
                                     .padding(.horizontal, 10)
@@ -610,7 +610,7 @@ struct BillsView: View {
 
         if !settledDebts.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Đã hoàn tất")
+                Text(L10n.t("Đã hoàn tất", en: "Settled"))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(VelaColor.textSecondary)
                 VelaGroupedCard {
@@ -633,7 +633,7 @@ struct BillsView: View {
                             Button {
                                 undoSettledDebt(debt)
                             } label: {
-                                Text("Hoàn tác")
+                                Text(L10n.t("Hoàn tác", en: "Undo"))
                                     .font(.system(size: 12, weight: .medium))
                                     .foregroundStyle(VelaColor.accent)
                                     .padding(.horizontal, 10)
@@ -737,13 +737,13 @@ struct BillsView: View {
 
     private func paidSection(items: [(bill: Bill, payment: BillPayment)]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Đã đóng")
+            Text(L10n.t("Đã đóng", en: "Paid"))
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(VelaColor.textSecondary)
 
             if items.isEmpty {
                 VelaCard(padding: 20) {
-                    Text("Chưa có hóa đơn nào đã đóng kỳ này")
+                    Text(L10n.t("Chưa có hóa đơn nào đã đóng kỳ này", en: "No bills paid this period"))
                         .font(.system(size: 14))
                         .foregroundStyle(VelaColor.textSecondary)
                         .frame(maxWidth: .infinity)
@@ -784,25 +784,25 @@ struct BillsView: View {
 
     private func shortDueText(bill: Bill, info: BillSnapshot) -> String {
         if info.status == .overdue {
-            return "Quá hạn \(abs(info.daysUntilDue)) ngày"
+            return L10n.t("Quá hạn \(abs(info.daysUntilDue)) ngày", en: "Overdue \(abs(info.daysUntilDue))d")
         }
         if bill.cycle == .installment, let total = bill.installmentTotal {
-            return "Kỳ \((bill.installmentCurrent ?? 0) + 1)/\(total)"
+            return L10n.t("Kỳ \((bill.installmentCurrent ?? 0) + 1)/\(total)", en: "Term \((bill.installmentCurrent ?? 0) + 1)/\(total)")
         }
-        return info.daysUntilDue == 0 ? "Hôm nay" : "\(info.daysUntilDue) ngày"
+        return info.daysUntilDue == 0 ? L10n.t("Hôm nay", en: "Today") : L10n.t("\(info.daysUntilDue) ngày", en: "In \(info.daysUntilDue)d")
     }
 
     private func trialSubtitle(for sub: Bill, info: BillSnapshot) -> String {
         var parts: [String] = []
         if info.daysUntilDue < 0 {
-            parts.append("Đã hết hạn \(abs(info.daysUntilDue)) ngày")
+            parts.append(L10n.t("Đã hết hạn \(abs(info.daysUntilDue)) ngày", en: "Ended \(abs(info.daysUntilDue))d ago"))
         } else if info.daysUntilDue == 0 {
-            parts.append("Hết hạn hôm nay")
+            parts.append(L10n.t("Hết hạn hôm nay", en: "Ends today"))
         } else {
-            parts.append("Còn \(info.daysUntilDue) ngày")
+            parts.append(L10n.t("Còn \(info.daysUntilDue) ngày", en: "\(info.daysUntilDue)d left"))
         }
         if let walletName = sub.wallet?.name {
-            parts.append(walletName)
+            parts.append(L10n.walletDisplayName(walletName))
         }
         return parts.joined(separator: " · ")
     }
@@ -813,10 +813,10 @@ struct BillsView: View {
             parts.append(formatUSD(usd))
         }
         if sub.sharedTotalMembers > 1 {
-            parts.append("Chia \(sub.sharedTotalMembers)")
+            parts.append(L10n.t("Chia \(sub.sharedTotalMembers)", en: "Split \(sub.sharedTotalMembers)"))
         }
         if let walletName = sub.wallet?.name {
-            parts.append(walletName)
+            parts.append(L10n.walletDisplayName(walletName))
         }
         parts.append(shortDueText(bill: sub, info: info))
         return parts.joined(separator: " · ")
@@ -839,7 +839,7 @@ struct BillsView: View {
         for sub in allSubs where sub.subscriptionState == .active || sub.subscriptionState == .trial {
             let info = CashflowEngine.billStatus(for: sub, in: period, now: now, dueSoonWindowDays: 7)
             guard info.daysUntilDue >= 0 && info.daysUntilDue <= 7 else { continue }
-            let key = sub.wallet?.name ?? "Chưa gắn ví"
+            let key = sub.wallet.map { L10n.walletDisplayName($0.name) } ?? L10n.t("Chưa gắn ví", en: "Unassigned")
             totals[key, default: 0] += sub.resolvedTotalAmountVND(
                 usdRate: settings.usdToVndRate,
                 fxFeePercent: settings.foreignCardFeePercent

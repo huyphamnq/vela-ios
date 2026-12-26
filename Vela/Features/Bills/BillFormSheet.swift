@@ -88,7 +88,7 @@ struct BillFormSheet: View {
                 }
 
                 if kind == .subscription && editingBill == nil {
-                    Section("Chọn nhanh gói phổ biến") {
+                    Section(L10n.t("Chọn nhanh gói phổ biến", en: "Popular presets")) {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
                                 ForEach(SubscriptionPresets.all) { preset in
@@ -117,10 +117,10 @@ struct BillFormSheet: View {
                     }
                 }
 
-                Section(kind == .subscription ? "Thông tin gói đăng ký" : "Thông tin hóa đơn") {
-                    TextField(kind == .subscription ? "Tên (ví dụ: Claude Pro)" : "Tên (ví dụ: Tiền điện EVN)", text: $name)
+                Section(kind == .subscription ? L10n.t("Thông tin gói đăng ký", en: "Subscription details") : L10n.t("Thông tin hóa đơn", en: "Bill details")) {
+                    TextField(kind == .subscription ? L10n.t("Tên (ví dụ: Claude Pro)", en: "Name (e.g. Claude Pro)") : L10n.t("Tên (ví dụ: Tiền điện EVN)", en: "Name (e.g. Electricity)"), text: $name)
 
-                    Picker("Tiền tệ", selection: $currency) {
+                    Picker(L10n.t("Tiền tệ", en: "Currency"), selection: $currency) {
                         ForEach(BillCurrency.allCases, id: \.self) { item in
                             Text(item.displayName).tag(item)
                         }
@@ -128,12 +128,12 @@ struct BillFormSheet: View {
                     .pickerStyle(.segmented)
 
                     if currency == .usd {
-                        TextField("Số tiền USD (ví dụ: 20)", text: $foreignAmountText)
+                        TextField(L10n.t("Số tiền USD (ví dụ: 20)", en: "Amount USD (e.g. 20)"), text: $foreignAmountText)
                             .keyboardType(.decimalPad)
-                        Toggle("Cộng phí ngoại tệ (\(String(format: "%.1f", settings.foreignCardFeePercent))%)", isOn: $applyForeignFee)
+                        Toggle(L10n.t("Cộng phí ngoại tệ (\(String(format: "%.1f", settings.foreignCardFeePercent))%)", en: "Add FX fee (\(String(format: "%.1f", settings.foreignCardFeePercent))%)"), isOn: $applyForeignFee)
                         if let vnd = resolvedVNDAmount {
                             HStack {
-                                Text("Quy đổi")
+                                Text(L10n.t("Quy đổi", en: "Converted"))
                                     .foregroundStyle(VelaColor.textSecondary)
                                 Spacer()
                                 Text(VNDFormatter.format(vnd))
@@ -143,86 +143,89 @@ struct BillFormSheet: View {
                             }
                         }
                     } else {
-                        TextField("Số tiền dự kiến (ví dụ: 650k)", text: $amountText)
+                        TextField(L10n.t("Số tiền dự kiến (ví dụ: 650k)", en: "Expected amount (e.g. 650k)"), text: $amountText)
                             .keyboardType(.default)
                         if kind == .utility {
-                            Toggle("Số tiền thay đổi theo kỳ", isOn: $isVariableAmount)
+                            Toggle(L10n.t("Số tiền thay đổi theo kỳ", en: "Variable amount"), isOn: $isVariableAmount)
                         }
                     }
 
-                    Picker("Danh mục", selection: $selectedCategoryID) {
+                    Picker(L10n.t("Danh mục", en: "Category"), selection: $selectedCategoryID) {
                         ForEach(expenseCategories) { category in
-                            Text(category.name).tag(Optional(category.id))
+                            Text(L10n.categoryName(category.name)).tag(Optional(category.id))
                         }
                     }
 
                     if !activeWallets.isEmpty {
-                        Picker("Thanh toán từ ví", selection: $selectedWalletID) {
-                            Text("Không chọn").tag(Optional<UUID>.none)
+                        Picker(L10n.t("Thanh toán từ ví", en: "Pay from wallet"), selection: $selectedWalletID) {
+                            Text(L10n.t("Không chọn", en: "None")).tag(Optional<UUID>.none)
                             ForEach(activeWallets) { wallet in
-                                Text(wallet.name).tag(Optional(wallet.id))
+                                Text(L10n.walletDisplayName(wallet.name)).tag(Optional(wallet.id))
                             }
                         }
                     }
                 }
 
-                Section("Chu kỳ & nhắc lịch") {
-                    Picker("Chu kỳ", selection: $cycle) {
+                Section(L10n.t("Chu kỳ & nhắc lịch", en: "Cycle & reminder")) {
+                    Picker(L10n.t("Chu kỳ", en: "Cycle"), selection: $cycle) {
                         ForEach(BillCycle.allCases, id: \.self) { item in
                             Text(item.displayName).tag(item)
                         }
                     }
 
                     if cycle == .installment {
-                        Stepper("Đã đóng: \(installmentCurrent - 1) kỳ", value: $installmentCurrent, in: 1...max(1, installmentTotal))
-                        Stepper("Tổng số kỳ: \(installmentTotal)", value: $installmentTotal, in: 1...120)
+                        Stepper(L10n.t("Đã đóng: \(installmentCurrent - 1) kỳ", en: "Paid: \(installmentCurrent - 1) terms"), value: $installmentCurrent, in: 1...max(1, installmentTotal))
+                        Stepper(L10n.t("Tổng số kỳ: \(installmentTotal)", en: "Total terms: \(installmentTotal)"), value: $installmentTotal, in: 1...120)
                     }
 
                     if !(kind == .subscription && subscriptionState == .trial) {
-                        DatePicker("Ngày đến hạn", selection: $nextDueDate, displayedComponents: .date)
+                        DatePicker(L10n.t("Ngày đến hạn", en: "Due date"), selection: $nextDueDate, displayedComponents: .date)
                     }
-                    Stepper("Nhắc trước: \(reminderDaysBefore) ngày", value: $reminderDaysBefore, in: 0...14)
+                    Stepper(L10n.t("Nhắc trước: \(reminderDaysBefore) ngày", en: "Remind before: \(reminderDaysBefore)d"), value: $reminderDaysBefore, in: 0...14)
                 }
 
                 if kind == .subscription {
-                    Section("Gói đăng ký") {
-                        Picker("Trạng thái", selection: $subscriptionState) {
+                    Section(L10n.t("Gói đăng ký", en: "Subscription")) {
+                        Picker(L10n.t("Trạng thái", en: "Status"), selection: $subscriptionState) {
                             ForEach(SubscriptionState.allCases, id: \.self) { state in
                                 Text(state.displayName).tag(state)
                             }
                         }
 
                         if subscriptionState == .trial {
-                            DatePicker("Ngày hết dùng thử", selection: $trialEndDate, displayedComponents: .date)
+                            DatePicker(L10n.t("Ngày hết dùng thử", en: "Trial end date"), selection: $trialEndDate, displayedComponents: .date)
                         }
 
-                        Stepper("Chia gói dùng chung: \(sharedTotalMembers) người", value: $sharedTotalMembers, in: 1...10)
+                        Stepper(L10n.t("Chia gói dùng chung: \(sharedTotalMembers) người", en: "Shared plan: \(sharedTotalMembers) people"), value: $sharedTotalMembers, in: 1...10)
 
                         if sharedTotalMembers > 1, let total = resolvedVNDAmount {
                             let userShare = total / Int64(sharedTotalMembers)
                             let otherShare = max(0, total - userShare)
-                            Text("Phần của bạn: \(VNDFormatter.format(userShare)) · Thu lại: \(VNDFormatter.format(otherShare))")
+                            Text(L10n.t(
+                                "Phần của bạn: \(VNDFormatter.format(userShare)) · Thu lại: \(VNDFormatter.format(otherShare))",
+                                en: "Your share: \(VNDFormatter.format(userShare)) · Collect: \(VNDFormatter.format(otherShare))"
+                            ))
                                 .font(.system(size: 13))
                                 .monospacedDigit()
                                 .foregroundStyle(VelaColor.textSecondary)
                         }
 
-                        Toggle("Tự động gia hạn", isOn: $autoRenew)
+                        Toggle(L10n.t("Tự động gia hạn", en: "Auto-renew"), isOn: $autoRenew)
 
-                        TextField("Link quản lý / hủy gói (tùy chọn)", text: $managementURL)
+                        TextField(L10n.t("Link quản lý / hủy gói (tùy chọn)", en: "Manage / cancel URL (optional)"), text: $managementURL)
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
 
                         if let url = validManagementURL {
-                            Link("Mở trang quản lý gói", destination: url)
+                            Link(L10n.t("Mở trang quản lý gói", en: "Open management page"), destination: url)
                                 .foregroundStyle(VelaColor.accent)
                         }
                     }
                 }
 
-                Section("Từ khóa tự khớp bill") {
-                    TextField(kind == .subscription ? "Ví dụ: claude, anthropic" : "Ví dụ: evn, dien, dien luc", text: $keywordsText)
+                Section(L10n.t("Từ khóa tự khớp bill", en: "Auto-match keywords")) {
+                    TextField(kind == .subscription ? L10n.t("Ví dụ: claude, anthropic", en: "e.g. claude, anthropic") : L10n.t("Ví dụ: evn, dien, dien luc", en: "e.g. electricity, evn"), text: $keywordsText)
                 }
 
                 if let editingBill {
@@ -231,10 +234,10 @@ struct BillFormSheet: View {
                             modelContext.delete(editingBill)
                             try? modelContext.save()
                             let refreshed = (try? modelContext.fetch(FetchDescriptor<Bill>())) ?? allBills
-                            NotificationService.rescheduleBillReminders(for: refreshed)
+                            NotificationService.rescheduleBillReminders(for: refreshed, settings: settings)
                             dismiss()
                         } label: {
-                            Text(kind == .subscription ? "Xóa gói đăng ký" : "Xóa hóa đơn")
+                            Text(kind == .subscription ? L10n.t("Xóa gói đăng ký", en: "Delete subscription") : L10n.t("Xóa hóa đơn", en: "Delete bill"))
                         }
                     }
                 }
@@ -243,10 +246,10 @@ struct BillFormSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Hủy") { dismiss() }
+                    Button(L10n.t("Hủy", en: "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Lưu") { save() }
+                    Button(L10n.t("Lưu", en: "Save")) { save() }
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || (resolvedVNDAmount ?? 0) <= 0)
                 }
             }
@@ -256,9 +259,9 @@ struct BillFormSheet: View {
 
     private var navigationTitleText: String {
         if editingBill != nil {
-            return kind == .subscription ? "Sửa gói đăng ký" : "Sửa hóa đơn"
+            return kind == .subscription ? L10n.t("Sửa gói đăng ký", en: "Edit subscription") : L10n.t("Sửa hóa đơn", en: "Edit bill")
         }
-        return kind == .subscription ? "Thêm gói đăng ký" : "Thêm hóa đơn"
+        return kind == .subscription ? L10n.t("Thêm gói đăng ký", en: "Add subscription") : L10n.t("Thêm hóa đơn", en: "Add bill")
     }
 
     private func hydrate() {
@@ -384,7 +387,11 @@ struct BillFormSheet: View {
 
         try? modelContext.save()
         let refreshed = (try? modelContext.fetch(FetchDescriptor<Bill>())) ?? allBills
-        NotificationService.rescheduleBillReminders(for: refreshed)
+        NotificationService.rescheduleBillReminders(
+            for: refreshed,
+            settings: settings,
+            requestIfNotDetermined: reminderDaysBefore > 0
+        )
         dismiss()
     }
 }

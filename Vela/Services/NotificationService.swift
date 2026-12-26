@@ -15,14 +15,22 @@ enum NotificationService {
     }
 
     @MainActor
-    static func rescheduleBillReminders(for bills: [Bill], now: Date = Date()) {
+    static func rescheduleBillReminders(
+        for bills: [Bill],
+        settings: BudgetSettings? = nil,
+        requestIfNotDetermined: Bool = false,
+        now: Date = Date()
+    ) {
+        let usdRate = settings?.usdToVndRate ?? 25_500
+        let fxFee = settings?.foreignCardFeePercent ?? 3.0
         let snapshot = bills.map { bill in
             let isTrial = bill.subscriptionState == .trial
             let effectiveDue = isTrial ? (bill.trialEndDate ?? bill.nextDueDate) : bill.nextDueDate
+            let resolvedAmount = bill.userShareAmountVND(usdRate: usdRate, fxFeePercent: fxFee)
             return BillReminderInfo(
                 id: bill.id,
                 name: bill.name,
-                expectedAmount: bill.expectedAmount,
+                expectedAmount: resolvedAmount,
                 effectiveDueDate: effectiveDue,
                 reminderDaysBefore: bill.reminderDaysBefore,
                 isActiveForBilling: bill.isActiveForBilling,
@@ -32,9 +40,14 @@ enum NotificationService {
 
         Task {
             let center = UNUserNotificationCenter.current()
-            let settings = await center.notificationSettings()
-            guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
-                return
+            let notifSettings = await center.notificationSettings()
+            if notifSettings.authorizationStatus == .notDetermined && requestIfNotDetermined {
+                let granted = await requestAuthorization()
+                guard granted else { return }
+            } else {
+                guard notifSettings.authorizationStatus == .authorized || notifSettings.authorizationStatus == .provisional else {
+                    return
+                }
             }
 
             let pending = await center.pendingNotificationRequests()
@@ -58,11 +71,11 @@ enum NotificationService {
                     if let fireDate = calendar.date(from: comps), fireDate > now {
                         let content = UNMutableNotificationContent()
                         if bill.isTrial {
-                            content.title = "Sắp hết dùng thử: \(bill.name)"
-                            content.body = "Còn \(daysBefore) ngày · Hủy trước khi bị trừ \(amountText)"
+                            content.title = L10n.t("Sắp hết dùng thử: \(bill.name)", en: "Trial ending soon: \(bill.name)")
+                            content.body = L10n.t("Còn \(daysBefore) ngày · Hủy trước khi bị trừ \(amountText)", en: "\(daysBefore) days left · Cancel before \(amountText) charge")
                         } else {
-                            content.title = "Sắp đến hạn: \(bill.name)"
-                            content.body = "Còn \(daysBefore) ngày · \(amountText)"
+                            content.title = L10n.t("Sắp đến hạn: \(bill.name)", en: "Due soon: \(bill.name)")
+                            content.body = L10n.t("Còn \(daysBefore) ngày · \(amountText)", en: "Due in \(daysBefore) days · \(amountText)")
                         }
                         content.sound = .default
                         let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
@@ -81,8 +94,12 @@ enum NotificationService {
                 dueComps.minute = 30
                 if let dueFire = calendar.date(from: dueComps), dueFire > now {
                     let content = UNMutableNotificationContent()
-                    content.title = bill.isTrial ? "Hết hạn dùng thử hôm nay: \(bill.name)" : "Đến hạn hôm nay: \(bill.name)"
-                    content.body = bill.isTrial ? "Hủy trước khi bị trừ \(amountText)" : amountText
+                    content.title = bill.isTrial
+                        ? L10n.t("Hết hạn dùng thử hôm nay: \(bill.name)", en: "Trial ends today: \(bill.name)")
+                        : L10n.t("Đến hạn hôm nay: \(bill.name)", en: "Due today: \(bill.name)")
+                    content.body = bill.isTrial
+                        ? L10n.t("Hủy trước khi bị trừ \(amountText)", en: "Cancel before \(amountText) charge")
+                        : amountText
                     content.sound = .default
                     let trigger = UNCalendarNotificationTrigger(dateMatching: dueComps, repeats: false)
                     let request = UNNotificationRequest(
@@ -112,8 +129,8 @@ enum NotificationService {
             comps.minute = min(59, max(0, minute))
 
             let content = UNMutableNotificationContent()
-            content.title = "Ghi chi tiêu hôm nay"
-            content.body = "Dành 10 giây cập nhật thu chi để luôn nắm rõ dòng tiền."
+            content.title = L10n.t("Ghi chi tiêu hôm nay", en: "Log today's spending")
+            content.body = L10n.t("Dành 10 giây cập nhật thu chi để luôn nắm rõ dòng tiền.", en: "Take 10 seconds to keep your cashflow up to date.")
             content.sound = .default
 
             let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)

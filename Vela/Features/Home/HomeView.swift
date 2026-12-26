@@ -61,7 +61,12 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: VelaSpacing.sectionGap) {
                 let isCurrentMonth = Calendar.current.isDate(selectedMonth, equalTo: Date(), toGranularity: .month)
                 let avgDaily = monthExpense / Int64(max(1, period.totalDays))
-                let spentRatio = min(1.0, Double(monthExpense) / Double(max(1, settings.monthlyBudgetAmount)))
+                let periodSourceAmount: Int64 = isCurrentMonth
+                    ? snapshot.sourceAmount
+                    : (settings.sourceMode == .fixedBudget ? settings.monthlyBudgetAmount : monthIncome)
+                let spentRatio: Double = periodSourceAmount > 0
+                    ? min(1.0, Double(monthExpense) / Double(periodSourceAmount))
+                    : (monthExpense > 0 ? 1.0 : 0.0)
                 headerBar
                 heroBalanceSection(totalBalance: totalBal)
                 cashflowSummaryCard(
@@ -127,7 +132,7 @@ struct HomeView: View {
 
             GlassCircleButton(
                 systemName: "gearshape",
-                accessibilityLabel: "Cài đặt",
+                accessibilityLabel: L10n.t("Cài đặt", en: "Settings"),
                 size: 40,
                 action: onOpenSettings
             )
@@ -137,7 +142,7 @@ struct HomeView: View {
     private func heroBalanceSection(totalBalance: Int64) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text("Tổng số dư")
+                Text(L10n.t("Tổng số dư", en: "Total Balance"))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(VelaColor.textSecondary)
 
@@ -155,7 +160,7 @@ struct HomeView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(VelaPressScaleStyle(scale: 0.92))
-                .accessibilityLabel(isBalanceHidden ? "Hiện số dư" : "Ẩn số dư")
+                .accessibilityLabel(isBalanceHidden ? L10n.t("Hiện số dư", en: "Show balance") : L10n.t("Ẩn số dư", en: "Hide balance"))
                 .padding(.leading, -8)
 
                 Spacer()
@@ -191,12 +196,12 @@ struct HomeView: View {
         VelaCard(radius: VelaRadius.card, padding: 16) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(isCurrentMonth ? "Chi an toàn hôm nay" : "Trung bình mỗi ngày")
+                    Text(isCurrentMonth ? L10n.t("Chi an toàn hôm nay", en: "Safe to spend today") : L10n.t("Trung bình mỗi ngày", en: "Daily average"))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
                     Spacer()
                     if isCurrentMonth {
-                        Text(isOverBudget ? "Vượt hạn mức" : VNDFormatter.format(safeToday))
+                        Text(isOverBudget ? L10n.t("Vượt hạn mức", en: "Over budget") : VNDFormatter.format(safeToday))
                             .font(.system(size: 15, weight: .semibold))
                             .monospacedDigit()
                             .foregroundStyle(isOverBudget ? VelaColor.overdue : VelaColor.textPrimary)
@@ -223,7 +228,7 @@ struct HomeView: View {
 
                 HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Thu tháng")
+                        Text(L10n.t("Thu tháng", en: "Income"))
                             .font(.system(size: 12))
                             .foregroundStyle(VelaColor.textSecondary)
                         Text(isBalanceHidden ? "••••" : "+\(VNDFormatter.formatCompact(monthIncome))")
@@ -241,7 +246,7 @@ struct HomeView: View {
                         .frame(width: 1, height: 32)
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Chi tháng")
+                        Text(L10n.t("Chi tháng", en: "Expenses"))
                             .font(.system(size: 12))
                             .foregroundStyle(VelaColor.textSecondary)
                         Text(isBalanceHidden ? "••••" : "-\(VNDFormatter.formatCompact(monthExpense))")
@@ -260,7 +265,7 @@ struct HomeView: View {
 
     private func walletsStrip(wallets: [Wallet]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            VelaSectionHeader(title: "Ví của tôi", actionTitle: "Thêm ví") {
+            VelaSectionHeader(title: L10n.t("Ví của tôi", en: "My Wallets"), actionTitle: L10n.t("Thêm ví", en: "Add wallet")) {
                 isShowingWalletForm = true
             }
 
@@ -279,7 +284,7 @@ struct HomeView: View {
                                 VStack(alignment: .leading, spacing: 10) {
                                     HStack(spacing: 8) {
                                         MonochromeIconWell(systemName: wallet.sfSymbol, size: 30, iconSize: 13)
-                                        Text(wallet.name)
+                                        Text(L10n.walletDisplayName(wallet.name))
                                             .font(.system(size: 13, weight: .medium))
                                             .foregroundStyle(VelaColor.textSecondary)
                                             .lineLimit(1)
@@ -304,16 +309,16 @@ struct HomeView: View {
     private var demoDataBanner: some View {
         VelaCard(padding: 20) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Bắt đầu nhanh với Vela")
+                Text(L10n.t("Bắt đầu nhanh với Vela", en: "Get started with Vela"))
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(VelaColor.textPrimary)
-                Text("Chạm nút + ở góc dưới để ghi giao dịch đầu tiên, hoặc nạp dữ liệu mẫu để khám phá đầy đủ biểu đồ và ngân sách.")
+                Text(L10n.t("Chạm nút + ở góc dưới để ghi giao dịch đầu tiên, hoặc nạp dữ liệu mẫu để khám phá đầy đủ biểu đồ và ngân sách.", en: "Tap + below to log your first transaction, or load sample data to explore charts and budgets."))
                     .font(.system(size: 13))
                     .foregroundStyle(VelaColor.textSecondary)
                 Button {
                     SampleDataSeeder.seedDemoData(into: modelContext)
                 } label: {
-                    Text("Nạp dữ liệu mẫu")
+                    Text(L10n.t("Nạp dữ liệu mẫu", en: "Load sample data"))
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(VelaColor.primaryButtonText)
                         .frame(maxWidth: .infinity)
@@ -325,7 +330,7 @@ struct HomeView: View {
                 Button {
                     onOpenQuickAdd(.expense)
                 } label: {
-                    Text("Ghi giao dịch đầu tiên")
+                    Text(L10n.t("Ghi giao dịch đầu tiên", en: "Log first transaction"))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(VelaColor.accent)
                         .frame(maxWidth: .infinity)
@@ -338,7 +343,7 @@ struct HomeView: View {
 
     private func budgetsPreviewSection(items: [(budget: CategoryBudget, usage: BudgetUsage)]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            VelaSectionHeader(title: "Ngân sách tháng", actionTitle: "Chi tiết") {
+            VelaSectionHeader(title: L10n.t("Ngân sách tháng", en: "Monthly Budgets"), actionTitle: L10n.t("Chi tiết", en: "Details")) {
                 onSwitchTab(.insights)
             }
 
@@ -350,7 +355,7 @@ struct HomeView: View {
                                 Image(systemName: item.budget.category?.sfSymbol ?? "circle.grid.2x2")
                                     .font(.system(size: 13))
                                     .foregroundStyle(VelaColor.textSecondary)
-                                Text(item.budget.category?.name ?? "Khác")
+                                Text(item.budget.category.map { L10n.categoryName($0.name) } ?? L10n.t("Khác", en: "Other"))
                                     .font(.system(size: 14, weight: .medium))
                                     .foregroundStyle(VelaColor.textPrimary)
                             }
@@ -401,7 +406,7 @@ struct HomeView: View {
 
     private func upcomingBillsSection(items: [(bill: Bill, info: BillSnapshot)], settings: BudgetSettings) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            VelaSectionHeader(title: "Hóa đơn sắp đóng", actionTitle: "Tất cả") {
+            VelaSectionHeader(title: L10n.t("Hóa đơn sắp đóng", en: "Upcoming Bills"), actionTitle: L10n.t("Tất cả", en: "See all")) {
                 onSwitchTab(.bills)
             }
 
@@ -447,7 +452,7 @@ struct HomeView: View {
 
     private func recentTransactionsSection(items: [Transaction]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            VelaSectionHeader(title: "Gần đây", actionTitle: "Xem sổ") {
+            VelaSectionHeader(title: L10n.t("Gần đây", en: "Recent"), actionTitle: L10n.t("Xem sổ", en: "View all")) {
                 onSwitchTab(.activity)
             }
 
@@ -470,14 +475,14 @@ struct HomeView: View {
 
     private func dueLabel(for bill: Bill, info: BillSnapshot) -> String {
         if bill.subscriptionState == .trial {
-            if info.daysUntilDue < 0 { return "Hết thử \(abs(info.daysUntilDue)) ngày" }
-            return info.daysUntilDue == 0 ? "Hết thử hôm nay" : "Hết thử · \(info.daysUntilDue) ngày"
+            if info.daysUntilDue < 0 { return L10n.t("Hết thử \(abs(info.daysUntilDue)) ngày", en: "Trial ended \(abs(info.daysUntilDue))d ago") }
+            return info.daysUntilDue == 0 ? L10n.t("Hết thử hôm nay", en: "Trial ends today") : L10n.t("Hết thử · \(info.daysUntilDue) ngày", en: "Trial ends · \(info.daysUntilDue)d")
         }
         switch info.status {
-        case .overdue: return "Quá hạn \(abs(info.daysUntilDue)) ngày"
-        case .dueSoon, .upcoming: return info.daysUntilDue == 0 ? "Hôm nay" : "Còn \(info.daysUntilDue) ngày"
-        case .paid: return "Đã đóng"
-        case .completed: return "Hoàn tất"
+        case .overdue: return L10n.t("Quá hạn \(abs(info.daysUntilDue)) ngày", en: "Overdue \(abs(info.daysUntilDue))d")
+        case .dueSoon, .upcoming: return info.daysUntilDue == 0 ? L10n.t("Hôm nay", en: "Today") : L10n.t("Còn \(info.daysUntilDue) ngày", en: "In \(info.daysUntilDue)d")
+        case .paid: return L10n.t("Đã đóng", en: "Paid")
+        case .completed: return L10n.t("Hoàn tất", en: "Completed")
         }
     }
 }
@@ -500,8 +505,8 @@ struct TransactionRowView: View {
                     .lineLimit(1)
 
                 if transaction.type == .transfer {
-                    let from = transaction.wallet?.name ?? "Ví nguồn"
-                    let to = transaction.destinationWallet?.name ?? "Ví đích"
+                    let from = transaction.wallet.map { L10n.walletDisplayName($0.name) } ?? L10n.t("Ví nguồn", en: "Source")
+                    let to = transaction.destinationWallet.map { L10n.walletDisplayName($0.name) } ?? L10n.t("Ví đích", en: "Destination")
                     Text("\(from) → \(to)")
                         .font(.system(size: 13))
                         .foregroundStyle(VelaColor.textSecondary)
@@ -511,13 +516,14 @@ struct TransactionRowView: View {
                         Image(systemName: "checkmark")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(VelaColor.positive)
-                        Text("Hóa đơn · \(transaction.wallet?.name ?? transaction.paymentMethod.shortLabel)")
+                        let method = transaction.wallet.map { L10n.walletDisplayName($0.name) } ?? transaction.paymentMethod.shortLabel
+                        Text(L10n.t("Hóa đơn · \(method)", en: "Bill · \(method)"))
                             .font(.system(size: 13))
                             .foregroundStyle(VelaColor.textSecondary)
                             .lineLimit(1)
                     }
                 } else {
-                    Text(transaction.wallet?.name ?? transaction.paymentMethod.shortLabel)
+                    Text(transaction.wallet.map { L10n.walletDisplayName($0.name) } ?? transaction.paymentMethod.shortLabel)
                         .font(.system(size: 13))
                         .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)

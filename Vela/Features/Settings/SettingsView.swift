@@ -61,7 +61,7 @@ struct SettingsView: View {
                                     Text("Vela")
                                         .font(.system(size: 18, weight: .semibold))
                                         .foregroundStyle(VelaColor.textPrimary)
-                                    Text("Miễn phí · Offline · v1.0")
+                                    Text(L10n.t("Miễn phí · Offline · v1.0", en: "Free · Offline · v1.0"))
                                         .font(.system(size: 13))
                                         .foregroundStyle(VelaColor.textSecondary)
                                 }
@@ -75,57 +75,57 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
 
                     // Group 1: Quản lý tài chính
-                    settingsGroup(title: "Quản lý tài chính") {
+                    settingsGroup(title: L10n.t("Quản lý tài chính", en: "Finance")) {
                         settingsRowLink(
                             symbol: "wallet.pass",
-                            title: "Ví & Tài khoản",
-                            detail: "\(wallets.filter { !$0.isArchived }.count) ví"
+                            title: L10n.t("Ví & Tài khoản", en: "Wallets & Accounts"),
+                            detail: L10n.t("\(wallets.filter { !$0.isArchived }.count) ví", en: "\(wallets.filter { !$0.isArchived }.count) wallets")
                         ) {
                             WalletsSettingsView()
                         }
                         settingsDivider
                         settingsRowLink(
                             symbol: "square.grid.2x2",
-                            title: "Danh mục thu chi",
-                            detail: "\(categories.filter { !$0.isHidden }.count) mục"
+                            title: L10n.t("Danh mục thu chi", en: "Categories"),
+                            detail: L10n.t("\(categories.filter { !$0.isHidden }.count) mục", en: "\(categories.filter { !$0.isHidden }.count) active")
                         ) {
                             CategoriesSettingsView()
                         }
                         settingsDivider
                         settingsRowLink(
                             symbol: "slider.horizontal.3",
-                            title: "Ngân sách & Kỳ lương",
-                            detail: "Ngày \(settings.periodStartDay)"
+                            title: L10n.t("Ngân sách & Kỳ lương", en: "Budget & Payday"),
+                            detail: L10n.t("Ngày \(settings.periodStartDay)", en: "Day \(settings.periodStartDay)")
                         ) {
                             BudgetSettingsView()
                         }
                     }
 
                     // Group 2: Giao diện & Bảo mật
-                    settingsGroup(title: "Giao diện & Bảo mật") {
+                    settingsGroup(title: L10n.t("Giao diện & Bảo mật", en: "Appearance & Security")) {
                         settingsRowLink(
                             symbol: "circle.lefthalf.filled",
-                            title: "Giao diện",
-                            detail: settings.appearance.displayName
+                            title: L10n.t("Giao diện & Ngôn ngữ", en: "Appearance & Language"),
+                            detail: "\(settings.appearance.displayName) · \(LanguageStore.shared.isEnglish ? "EN" : "VI")"
                         ) {
                             AppearanceSettingsView()
                         }
                         settingsDivider
                         settingsRowLink(
                             symbol: "lock.shield",
-                            title: "Bảo mật & Thông báo",
-                            detail: settings.appLockEnabled ? "Face ID bật" : "Tắt"
+                            title: L10n.t("Bảo mật & Thông báo", en: "Security & Alerts"),
+                            detail: settings.appLockEnabled ? L10n.t("Face ID bật", en: "Face ID on") : L10n.t("Tắt", en: "Off")
                         ) {
                             SecuritySettingsView()
                         }
                     }
 
                     // Group 3: Dữ liệu
-                    settingsGroup(title: "Dữ liệu") {
+                    settingsGroup(title: L10n.t("Dữ liệu", en: "Data")) {
                         settingsRowLink(
                             symbol: "externaldrive",
-                            title: "Sao lưu & Dữ liệu",
-                            detail: needsBackupReminder ? "Nên sao lưu" : "JSON · CSV · Mẫu",
+                            title: L10n.t("Sao lưu & Dữ liệu", en: "Backup & Data"),
+                            detail: needsBackupReminder ? L10n.t("Nên sao lưu", en: "Backup due") : L10n.t("JSON · CSV · Mẫu", en: "JSON · CSV · Demo"),
                             detailColor: needsBackupReminder ? VelaColor.caution : VelaColor.textSecondary
                         ) {
                             DataSettingsView()
@@ -137,11 +137,11 @@ struct SettingsView: View {
                 .padding(.bottom, 32)
             }
             .background(VelaColor.canvas.ignoresSafeArea())
-            .navigationTitle("Cài đặt")
+            .navigationTitle(L10n.t("Cài đặt", en: "Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Xong") { dismiss() }
+                    Button(L10n.t("Xong", en: "Done")) { dismiss() }
                 }
             }
             .onAppear {

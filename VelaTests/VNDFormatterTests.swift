@@ -24,4 +24,16 @@ final class VNDFormatterTests: XCTestCase {
         XCTAssertNil(VNDFormatter.parseAmount(""))
         XCTAssertNil(VNDFormatter.parseAmount("abc"))
     }
+
+    func testParseSignedAmount() {
+        XCTAssertEqual(VNDFormatter.parseSignedAmount("-2tr"), -2_000_000)
+        XCTAssertEqual(VNDFormatter.parseSignedAmount("-500k"), -500_000)
+        XCTAssertEqual(VNDFormatter.parseSignedAmount("-150.000"), -150_000)
+        XCTAssertEqual(VNDFormatter.parseSignedAmount("+1tr"), 1_000_000)
+        XCTAssertEqual(VNDFormatter.parseSignedAmount("0"), 0)
+        XCTAssertEqual(VNDFormatter.parseSignedAmount("-0"), 0)
+        XCTAssertNil(VNDFormatter.parseSignedAmount("-"))
+        XCTAssertNil(VNDFormatter.parseSignedAmount("--500k"))
+        XCTAssertNil(VNDFormatter.parseSignedAmount("abc"))
+    }
 }

@@ -11,9 +11,9 @@ enum InsightsMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .report: return "Báo cáo"
-        case .budgets: return "Ngân sách"
-        case .goals: return "Mục tiêu"
+        case .report: return L10n.t("Báo cáo", en: "Report")
+        case .budgets: return L10n.t("Ngân sách", en: "Budgets")
+        case .goals: return L10n.t("Mục tiêu", en: "Goals")
         }
     }
 }
@@ -41,6 +41,7 @@ struct InsightsView: View {
     @State private var editingBudget: CategoryBudget?
     @State private var isShowingNewGoal = false
     @State private var editingGoal: SavingsGoal?
+    @State private var selectedGoalDetail: SavingsGoal?
     @State private var depositGoal: SavingsGoal?
     @State private var drilldownCategory: CategoryDrilldown?
     @State private var selectedTransaction: Transaction?
@@ -88,11 +89,11 @@ struct InsightsView: View {
                         VelaMonthSwitcher(selectedMonth: $selectedMonth)
                     }
                     if mode == .budgets {
-                        GlassCircleButton(systemName: "plus", accessibilityLabel: "Thêm ngân sách", size: 40) {
+                        GlassCircleButton(systemName: "plus", accessibilityLabel: L10n.t("Thêm ngân sách", en: "Add budget"), size: 40) {
                             isShowingNewBudget = true
                         }
                     } else if mode == .goals {
-                        GlassCircleButton(systemName: "plus", accessibilityLabel: "Thêm mục tiêu", size: 40) {
+                        GlassCircleButton(systemName: "plus", accessibilityLabel: L10n.t("Thêm mục tiêu", en: "Add goal"), size: 40) {
                             isShowingNewGoal = true
                         }
                     }
@@ -138,6 +139,9 @@ struct InsightsView: View {
         .sheet(item: $editingGoal) { goal in
             GoalFormSheet(editingGoal: goal).presentationDetents([.medium, .large]).presentationCornerRadius(VelaRadius.sheetTop)
         }
+        .sheet(item: $selectedGoalDetail) { goal in
+            GoalDetailSheet(goal: goal).presentationDetents([.large]).presentationCornerRadius(VelaRadius.sheetTop)
+        }
         .sheet(item: $depositGoal) { goal in
             GoalDepositSheet(goal: goal).presentationDetents([.medium, .large]).presentationCornerRadius(VelaRadius.sheetTop)
         }
@@ -160,7 +164,7 @@ struct InsightsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Thu nhập")
+                        Text(L10n.t("Thu nhập", en: "Income"))
                             .font(.system(size: 12))
                             .foregroundStyle(VelaColor.textSecondary)
                         Text("+\(VNDFormatter.format(income))")
@@ -171,7 +175,7 @@ struct InsightsView: View {
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 3) {
-                        Text("Chi tiêu")
+                        Text(L10n.t("Chi tiêu", en: "Expenses"))
                             .font(.system(size: 12))
                             .foregroundStyle(VelaColor.textSecondary)
                         Text("-\(VNDFormatter.format(expense))")
@@ -199,8 +203,8 @@ struct InsightsView: View {
                     HStack {
                         StatusPill(
                             text: delta <= 0
-                                ? "Giảm \(pct)% so với tháng trước"
-                                : "Tăng \(pct)% so với tháng trước",
+                                ? L10n.t("Giảm \(pct)% so với tháng trước", en: "Down \(pct)% vs last month")
+                                : L10n.t("Tăng \(pct)% so với tháng trước", en: "Up \(pct)% vs last month"),
                             tint: delta <= 0 ? VelaColor.positive : VelaColor.caution,
                             background: delta <= 0 ? VelaColor.positiveSoft : VelaColor.cautionSoft,
                             showDot: false
@@ -220,19 +224,19 @@ struct InsightsView: View {
         return VelaCard(padding: 20) {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Text("Cơ cấu chi tiêu")
+                    Text(L10n.t("Cơ cấu chi tiêu", en: "Spending breakdown"))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
                     Spacer()
                     if !rows.isEmpty {
-                        Text("Chạm mục để xem")
+                        Text(L10n.t("Chạm mục để xem", en: "Tap to inspect"))
                             .font(.system(size: 11))
                             .foregroundStyle(VelaColor.textTertiary)
                     }
                 }
 
                 if rows.isEmpty {
-                    Text("Chưa có dữ liệu chi tiêu tháng này")
+                    Text(L10n.t("Chưa có dữ liệu chi tiêu tháng này", en: "No spending data this month"))
                         .font(.system(size: 14))
                         .foregroundStyle(VelaColor.textSecondary)
                         .frame(maxWidth: .infinity)
@@ -251,7 +255,7 @@ struct InsightsView: View {
                         .frame(height: 190)
 
                         VStack(spacing: 2) {
-                            Text("Tổng chi")
+                            Text(L10n.t("Tổng chi", en: "Total"))
                                 .font(.system(size: 11))
                                 .foregroundStyle(VelaColor.textSecondary)
                             Text(VNDFormatter.formatCompact(totalExpense))
@@ -326,7 +330,7 @@ struct InsightsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     VelaCard(padding: 16) {
                         HStack {
-                            Text("\(matching.count) giao dịch")
+                            Text(L10n.t("\(matching.count) giao dịch", en: "\(matching.count) transactions"))
                                 .font(.system(size: 13))
                                 .foregroundStyle(VelaColor.textSecondary)
                             Spacer()
@@ -339,7 +343,7 @@ struct InsightsView: View {
 
                     if matching.isEmpty {
                         VelaCard(padding: 20) {
-                            Text("Không có giao dịch")
+                            Text(L10n.t("Không có giao dịch", en: "No transactions"))
                                 .font(.system(size: 14))
                                 .foregroundStyle(VelaColor.textSecondary)
                                 .frame(maxWidth: .infinity)
@@ -368,7 +372,7 @@ struct InsightsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Xong") { drilldownCategory = nil }
+                    Button(L10n.t("Xong", en: "Done")) { drilldownCategory = nil }
                 }
             }
         }
@@ -383,7 +387,7 @@ struct InsightsView: View {
         return VelaCard(padding: 20) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("Xu hướng 6 tháng")
+                    Text(L10n.t("Xu hướng 6 tháng", en: "6-month trend"))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
                     Spacer()
@@ -398,7 +402,7 @@ struct InsightsView: View {
                 }
 
                 if !hasData {
-                    Text("Chưa có dữ liệu 6 tháng gần đây")
+                    Text(L10n.t("Chưa có dữ liệu 6 tháng gần đây", en: "No recent 6-month data"))
                         .font(.system(size: 14))
                         .foregroundStyle(VelaColor.textSecondary)
                         .frame(maxWidth: .infinity)
@@ -437,14 +441,14 @@ struct InsightsView: View {
                     HStack(spacing: 14) {
                         HStack(spacing: 6) {
                             Circle().fill(VelaColor.positive).frame(width: 8, height: 8)
-                            Text("Thu \(VNDFormatter.formatCompact(totalIncome))")
+                            Text(L10n.t("Thu \(VNDFormatter.formatCompact(totalIncome))", en: "In \(VNDFormatter.formatCompact(totalIncome))"))
                                 .font(.system(size: 12))
                                 .monospacedDigit()
                                 .foregroundStyle(VelaColor.textSecondary)
                         }
                         HStack(spacing: 6) {
                             Circle().fill(VelaColor.accent).frame(width: 8, height: 8)
-                            Text("Chi \(VNDFormatter.formatCompact(totalExpense))")
+                            Text(L10n.t("Chi \(VNDFormatter.formatCompact(totalExpense))", en: "Out \(VNDFormatter.formatCompact(totalExpense))"))
                                 .font(.system(size: 12))
                                 .monospacedDigit()
                                 .foregroundStyle(VelaColor.textSecondary)
@@ -461,12 +465,12 @@ struct InsightsView: View {
         let avgDaily = expense / Int64(max(1, period.totalDays))
         return VelaCard(padding: 20) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Tổng kết \(VelaDateFormat.monthTitle(selectedMonth))")
+                Text(L10n.t("Tổng kết \(VelaDateFormat.monthTitle(selectedMonth))", en: "\(VelaDateFormat.monthTitle(selectedMonth)) summary"))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(VelaColor.textSecondary)
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Chênh lệch kỳ")
+                        Text(L10n.t("Chênh lệch kỳ", en: "Period net"))
                             .font(.system(size: 12))
                             .foregroundStyle(VelaColor.textSecondary)
                         Text("\(net > 0 ? "+" : "")\(VNDFormatter.format(net))")
@@ -476,7 +480,7 @@ struct InsightsView: View {
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 4) {
-                        Text("Trung bình / ngày")
+                        Text(L10n.t("Trung bình / ngày", en: "Daily avg"))
                             .font(.system(size: 12))
                             .foregroundStyle(VelaColor.textSecondary)
                         Text(VNDFormatter.format(avgDaily))
@@ -494,7 +498,7 @@ struct InsightsView: View {
         return VelaCard(padding: 20) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text(forecast.projectedEndBalance >= 0 ? "Dự kiến dư cuối kỳ" : "Dự kiến thiếu cuối kỳ")
+                    Text(forecast.projectedEndBalance >= 0 ? L10n.t("Dự kiến dư cuối kỳ", en: "Projected surplus") : L10n.t("Dự kiến thiếu cuối kỳ", en: "Projected deficit"))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
                     Spacer()
@@ -509,7 +513,7 @@ struct InsightsView: View {
                         showPlus: forecast.projectedEndBalance > 0
                     )
                     Spacer()
-                    Text("\(VNDFormatter.formatCompact(forecast.dailyBurnRate))/ngày")
+                    Text(L10n.t("\(VNDFormatter.formatCompact(forecast.dailyBurnRate))/ngày", en: "\(VNDFormatter.formatCompact(forecast.dailyBurnRate))/day"))
                         .font(.system(size: 13))
                         .monospacedDigit()
                         .foregroundStyle(VelaColor.textSecondary)
@@ -580,24 +584,24 @@ struct InsightsView: View {
         if budgets.isEmpty {
             VelaCard(padding: 24) {
                 VStack(spacing: 10) {
-                    Text("Chưa có ngân sách danh mục")
+                    Text(L10n.t("Chưa có ngân sách danh mục", en: "No category budgets yet"))
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(VelaColor.textPrimary)
-                    Text("Đặt hạn mức riêng cho Ăn uống, Mua sắm, Di chuyển để kiểm soát chi tiêu tự động.")
+                    Text(L10n.t("Đặt hạn mức riêng cho Ăn uống, Mua sắm, Di chuyển để kiểm soát chi tiêu tự động.", en: "Set monthly limits per category to track spending automatically."))
                         .font(.system(size: 13))
                         .foregroundStyle(VelaColor.textSecondary)
                         .multilineTextAlignment(.center)
                     Button {
                         isShowingNewBudget = true
                     } label: {
-                        Text("Tạo ngân sách")
+                        Text(L10n.t("Tạo ngân sách", en: "Create budget"))
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(VelaColor.onAccent)
+                            .foregroundStyle(VelaColor.primaryButtonText)
                             .padding(.horizontal, 22)
                             .frame(height: 42)
-                            .background(Capsule().fill(VelaColor.accent))
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(VelaColor.primaryButtonFill))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(VelaPressScaleStyle(scale: 0.97))
                     .padding(.top, 4)
                 }
                 .frame(maxWidth: .infinity)
@@ -605,11 +609,11 @@ struct InsightsView: View {
         } else {
             VelaCard(padding: 20) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Tổng ngân sách")
+                    Text(L10n.t("Tổng ngân sách", en: "Total budget"))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(VelaColor.textSecondary)
                     VNDAmountText(amount: max(0, totalLimit - totalSpent), fontSize: 28, color: totalSpent > totalLimit ? VelaColor.overdue : VelaColor.textPrimary)
-                    Text("Đã chi \(VNDFormatter.formatCompact(totalSpent)) / \(VNDFormatter.formatCompact(totalLimit))")
+                    Text(L10n.t("Đã chi \(VNDFormatter.formatCompact(totalSpent)) / \(VNDFormatter.formatCompact(totalLimit))", en: "Spent \(VNDFormatter.formatCompact(totalSpent)) / \(VNDFormatter.formatCompact(totalLimit))"))
                         .font(.system(size: 13))
                         .monospacedDigit()
                         .foregroundStyle(VelaColor.textSecondary)
@@ -626,12 +630,12 @@ struct InsightsView: View {
                             HStack(spacing: 12) {
                                 MonochromeIconWell(systemName: item.budget.category?.sfSymbol ?? "circle.grid.2x2")
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.budget.category?.name ?? "Khác")
+                                    Text(item.budget.category.map { L10n.categoryName($0.name) } ?? L10n.t("Khác", en: "Other"))
                                         .font(.system(size: 15, weight: .medium))
                                         .foregroundStyle(VelaColor.textPrimary)
                                     Text(item.usage.isExceeded
-                                         ? "Vượt \(VNDFormatter.formatCompact(abs(item.usage.remaining)))"
-                                         : "Còn \(VNDFormatter.formatCompact(item.usage.remaining))")
+                                         ? L10n.t("Vượt \(VNDFormatter.formatCompact(abs(item.usage.remaining)))", en: "Over \(VNDFormatter.formatCompact(abs(item.usage.remaining)))")
+                                         : L10n.t("Còn \(VNDFormatter.formatCompact(item.usage.remaining))", en: "\(VNDFormatter.formatCompact(item.usage.remaining)) left"))
                                         .font(.system(size: 13))
                                         .monospacedDigit()
                                         .foregroundStyle(item.usage.isExceeded ? VelaColor.overdue : (item.usage.isWarning ? VelaColor.caution : VelaColor.textSecondary))
@@ -667,24 +671,24 @@ struct InsightsView: View {
         if goals.isEmpty {
             VelaCard(padding: 24) {
                 VStack(spacing: 10) {
-                    Text("Chưa có quỹ mục tiêu")
+                    Text(L10n.t("Chưa có quỹ mục tiêu", en: "No savings goals yet"))
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(VelaColor.textPrimary)
-                    Text("Tạo mục tiêu tiết kiệm du lịch, mua đồ hoặc quỹ dự phòng.")
+                    Text(L10n.t("Tạo mục tiêu tiết kiệm du lịch, mua đồ hoặc quỹ dự phòng.", en: "Create goals for travel, big purchases, or an emergency fund."))
                         .font(.system(size: 13))
                         .foregroundStyle(VelaColor.textSecondary)
                         .multilineTextAlignment(.center)
                     Button {
                         isShowingNewGoal = true
                     } label: {
-                        Text("Tạo mục tiêu")
+                        Text(L10n.t("Tạo mục tiêu", en: "Create goal"))
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(VelaColor.onAccent)
+                            .foregroundStyle(VelaColor.primaryButtonText)
                             .padding(.horizontal, 22)
                             .frame(height: 42)
-                            .background(Capsule().fill(VelaColor.accent))
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(VelaColor.primaryButtonFill))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(VelaPressScaleStyle(scale: 0.97))
                     .padding(.top, 4)
                 }
                 .frame(maxWidth: .infinity)
@@ -699,7 +703,7 @@ struct InsightsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 12) {
                             Button {
-                                editingGoal = goal
+                                selectedGoalDetail = goal
                             } label: {
                                 HStack(spacing: 12) {
                                     MonochromeIconWell(systemName: goal.sfSymbol)
@@ -737,7 +741,7 @@ struct InsightsView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Nạp thêm vào \(goal.name)")
+                            .accessibilityLabel(L10n.t("Nạp thêm vào \(goal.name)", en: "Deposit into \(goal.name)"))
                         }
                         VelaProgressTrack(progress: ratio, tint: index == 0 ? VelaColor.accent : VelaColor.chartStep2, height: 5)
                     }
@@ -772,7 +776,9 @@ struct InsightsView: View {
 
         return rows.map { row in
             let pct = Int(((Double(row.amount) / Double(total)) * 100.0).rounded())
-            let display = row.isOther ? "Khác" : (row.rawName == "Hóa đơn & Nhà cửa" ? "Nhà & HĐ" : row.rawName)
+            let display = row.isOther
+                ? L10n.t("Khác", en: "Other")
+                : (row.rawName == "Hóa đơn & Nhà cửa" ? L10n.t("Nhà & HĐ", en: "Bills & Home") : L10n.categoryName(row.rawName))
             return (row.rawName, display, row.amount, pct, row.isOther)
         }
     }
@@ -786,9 +792,9 @@ struct InsightsView: View {
 
     private func paceBadge(for pace: BurnPace) -> (label: String, tint: Color, soft: Color) {
         switch pace {
-        case .good: return ("Nhịp tốt", VelaColor.positive, VelaColor.positiveSoft)
-        case .fast: return ("Hơi nhanh", VelaColor.caution, VelaColor.cautionSoft)
-        case .risk: return ("Cảnh báo", VelaColor.overdue, VelaColor.overdueSoft)
+        case .good: return (L10n.t("Nhịp tốt", en: "On track"), VelaColor.positive, VelaColor.positiveSoft)
+        case .fast: return (L10n.t("Hơi nhanh", en: "Fast pace"), VelaColor.caution, VelaColor.cautionSoft)
+        case .risk: return (L10n.t("Cảnh báo", en: "At risk"), VelaColor.overdue, VelaColor.overdueSoft)
         }
     }
 }

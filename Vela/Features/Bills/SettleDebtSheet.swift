@@ -20,7 +20,7 @@ struct SettleDebtSheet: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(isLent ? "Xác nhận thu nợ" : "Xác nhận trả nợ")
+                    Text(isLent ? L10n.t("Xác nhận thu nợ", en: "Confirm collection") : L10n.t("Xác nhận trả nợ", en: "Confirm repayment"))
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(VelaColor.textPrimary)
                     Text(debt.personName)
@@ -28,14 +28,14 @@ struct SettleDebtSheet: View {
                         .foregroundStyle(VelaColor.textSecondary)
                 }
                 Spacer()
-                GlassCircleButton(systemName: "xmark", accessibilityLabel: "Đóng", size: 38) {
+                GlassCircleButton(systemName: "xmark", accessibilityLabel: L10n.t("Đóng", en: "Close"), size: 38) {
                     dismiss()
                 }
             }
 
             VelaCard(padding: 18) {
                 HStack {
-                    Text(isLent ? "Số tiền thu lại" : "Số tiền cần trả")
+                    Text(isLent ? L10n.t("Số tiền thu lại", en: "Amount to collect") : L10n.t("Số tiền cần trả", en: "Amount to pay"))
                         .font(.system(size: 13))
                         .foregroundStyle(VelaColor.textSecondary)
                     Spacer()
@@ -49,15 +49,15 @@ struct SettleDebtSheet: View {
             if !activeWallets.isEmpty {
                 VelaCard(radius: 16, padding: 14) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Toggle("Cập nhật số dư ví", isOn: $syncWallet)
+                        Toggle(L10n.t("Cập nhật số dư ví", en: "Update wallet balance"), isOn: $syncWallet)
                             .font(.system(size: 15, weight: .medium))
                             .tint(VelaColor.accent)
 
                         if syncWallet {
                             Divider().overlay(VelaColor.hairline)
-                            Picker(isLent ? "Ví nhận tiền" : "Ví thanh toán", selection: $selectedWalletID) {
+                            Picker(isLent ? L10n.t("Ví nhận tiền", en: "Receiving wallet") : L10n.t("Ví thanh toán", en: "Paying wallet"), selection: $selectedWalletID) {
                                 ForEach(activeWallets) { wallet in
-                                    Text(wallet.name).tag(Optional(wallet.id))
+                                    Text(L10n.walletDisplayName(wallet.name)).tag(Optional(wallet.id))
                                 }
                             }
                             .pickerStyle(.menu)
@@ -72,14 +72,14 @@ struct SettleDebtSheet: View {
             Button {
                 confirm()
             } label: {
-                Text(isLent ? "Xác nhận đã thu" : "Xác nhận đã trả")
+                Text(isLent ? L10n.t("Xác nhận đã thu", en: "Mark collected") : L10n.t("Xác nhận đã trả", en: "Mark paid"))
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(VelaColor.onAccent)
+                    .foregroundStyle(VelaColor.primaryButtonText)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(Capsule().fill(VelaColor.accent))
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(VelaColor.primaryButtonFill))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(VelaPressScaleStyle(scale: 0.98))
         }
         .padding(VelaSpacing.screenMargin)
         .background(VelaColor.canvas.ignoresSafeArea())

@@ -14,7 +14,7 @@ struct WalletsSettingsView: View {
         let active = wallets.filter { !$0.isArchived }
         let archived = wallets.filter { $0.isArchived }
         Form {
-            Section("Ví đang sử dụng") {
+            Section(L10n.t("Ví đang sử dụng", en: "Active wallets")) {
                 ForEach(active) { wallet in
                     let bal = WalletEngine.balance(of: wallet, transactions: transactions, contributions: contributions)
                     Button {
@@ -26,10 +26,10 @@ struct WalletsSettingsView: View {
                                 .frame(width: 24)
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 6) {
-                                    Text(wallet.name)
+                                    Text(L10n.walletDisplayName(wallet.name))
                                         .foregroundStyle(VelaColor.textPrimary)
                                     if wallet.isDefault {
-                                        Text("Mặc định")
+                                        Text(L10n.t("Mặc định", en: "Default"))
                                             .font(.system(size: 11, weight: .medium))
                                             .foregroundStyle(VelaColor.accent)
                                     }
@@ -49,16 +49,16 @@ struct WalletsSettingsView: View {
             }
 
             if !archived.isEmpty {
-                Section("Ví đã lưu trữ") {
+                Section(L10n.t("Ví đã lưu trữ", en: "Archived wallets")) {
                     ForEach(archived) { wallet in
                         HStack(spacing: 12) {
                             Image(systemName: wallet.sfSymbol)
                                 .foregroundStyle(VelaColor.textTertiary)
                                 .frame(width: 24)
-                            Text(wallet.name)
+                            Text(L10n.walletDisplayName(wallet.name))
                                 .foregroundStyle(VelaColor.textSecondary)
                             Spacer()
-                            Button("Khôi phục") {
+                            Button(L10n.t("Khôi phục", en: "Restore")) {
                                 wallet.isArchived = false
                                 try? modelContext.save()
                             }
@@ -73,11 +73,11 @@ struct WalletsSettingsView: View {
                 Button {
                     isShowingNew = true
                 } label: {
-                    Label("Thêm ví mới", systemImage: "plus.circle")
+                    Label(L10n.t("Thêm ví mới", en: "Add new wallet"), systemImage: "plus.circle")
                 }
             }
         }
-        .navigationTitle("Ví & Tài khoản")
+        .navigationTitle(L10n.t("Ví & Tài khoản", en: "Wallets & Accounts"))
         .sheet(isPresented: $isShowingNew) {
             WalletFormSheet().presentationDetents([.medium, .large])
         }
@@ -102,23 +102,23 @@ struct CategoriesSettingsView: View {
         let filtered = categories.filter { $0.kind == selectedKind }
         Form {
             Section {
-                Picker("Loại", selection: $selectedKind) {
-                    Text("Chi tiêu").tag(TransactionType.expense)
-                    Text("Thu nhập").tag(TransactionType.income)
+                Picker(L10n.t("Loại", en: "Type"), selection: $selectedKind) {
+                    Text(L10n.t("Chi tiêu", en: "Expense")).tag(TransactionType.expense)
+                    Text(L10n.t("Thu nhập", en: "Income")).tag(TransactionType.income)
                 }
                 .pickerStyle(.segmented)
             }
 
-            Section("Danh mục") {
+            Section(L10n.t("Danh mục", en: "Categories")) {
                 ForEach(filtered) { category in
                     HStack(spacing: 12) {
                         Image(systemName: category.sfSymbol)
                             .foregroundStyle(category.isHidden ? VelaColor.textTertiary : VelaColor.textPrimary)
                             .frame(width: 24)
-                        Text(category.name)
+                        Text(L10n.categoryName(category.name))
                             .foregroundStyle(category.isHidden ? VelaColor.textTertiary : VelaColor.textPrimary)
                         Spacer()
-                        Button(category.isHidden ? "Hiện" : "Ẩn") {
+                        Button(category.isHidden ? L10n.t("Hiện", en: "Show") : L10n.t("Ẩn", en: "Hide")) {
                             category.isHidden.toggle()
                             try? modelContext.save()
                         }
@@ -127,7 +127,7 @@ struct CategoriesSettingsView: View {
                     }
                     .swipeActions {
                         if !category.isDefault {
-                            Button("Xóa", role: .destructive) {
+                            Button(L10n.t("Xóa", en: "Delete"), role: .destructive) {
                                 modelContext.delete(category)
                                 try? modelContext.save()
                             }
@@ -141,18 +141,18 @@ struct CategoriesSettingsView: View {
                     newName = ""
                     isShowingAdd = true
                 } label: {
-                    Label("Thêm danh mục mới", systemImage: "plus.circle")
+                    Label(L10n.t("Thêm danh mục mới", en: "Add new category"), systemImage: "plus.circle")
                 }
             }
         }
-        .navigationTitle("Danh mục thu chi")
+        .navigationTitle(L10n.t("Danh mục thu chi", en: "Categories"))
         .sheet(isPresented: $isShowingAdd) {
             NavigationStack {
                 Form {
-                    Section("Thông tin") {
-                        TextField("Tên danh mục", text: $newName)
+                    Section(L10n.t("Thông tin", en: "Details")) {
+                        TextField(L10n.t("Tên danh mục", en: "Category name"), text: $newName)
                     }
-                    Section("Biểu tượng") {
+                    Section(L10n.t("Biểu tượng", en: "Icon")) {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 12) {
                             ForEach(symbolOptions, id: \.self) { sym in
                                 Button {
@@ -170,12 +170,12 @@ struct CategoriesSettingsView: View {
                         .padding(.vertical, 4)
                     }
                 }
-                .navigationTitle("Danh mục mới")
+                .navigationTitle(L10n.t("Danh mục mới", en: "New category"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Hủy") { isShowingAdd = false } }
+                    ToolbarItem(placement: .cancellationAction) { Button(L10n.t("Hủy", en: "Cancel")) { isShowingAdd = false } }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Thêm") {
+                        Button(L10n.t("Thêm", en: "Add")) {
                             let clean = newName.trimmingCharacters(in: .whitespacesAndNewlines)
                             guard !clean.isEmpty else { return }
                             modelContext.insert(Category(name: clean, sfSymbol: newSymbol, kind: selectedKind, isDefault: false, sortOrder: categories.count))
@@ -194,6 +194,7 @@ struct CategoriesSettingsView: View {
 struct BudgetSettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var settingsList: [BudgetSettings]
+    @Query private var bills: [Bill]
     @State private var budgetText = ""
     @State private var usdRateText = ""
 
@@ -203,8 +204,8 @@ struct BudgetSettingsView: View {
 
     var body: some View {
         Form {
-            Section("Cách tính hạn mức kỳ") {
-                Picker("Nguồn chi kỳ này", selection: Binding(
+            Section(L10n.t("Cách tính hạn mức kỳ", en: "Period budget source")) {
+                Picker(L10n.t("Nguồn chi kỳ này", en: "Source mode"), selection: Binding(
                     get: { settings.sourceMode },
                     set: { settings.sourceMode = $0; try? modelContext.save() }
                 )) {
@@ -215,7 +216,7 @@ struct BudgetSettingsView: View {
 
                 if settings.sourceMode == .fixedBudget {
                     HStack {
-                        Text("Hạn mức tháng")
+                        Text(L10n.t("Hạn mức tháng", en: "Monthly budget"))
                         Spacer()
                         TextField("12tr", text: $budgetText)
                             .multilineTextAlignment(.trailing)
@@ -230,9 +231,9 @@ struct BudgetSettingsView: View {
                 }
             }
 
-            Section("Kỳ lương & nhắc lịch") {
+            Section(L10n.t("Kỳ lương & nhắc lịch", en: "Payday & alerts")) {
                 Stepper(
-                    "Ngày bắt đầu kỳ: \(settings.periodStartDay)",
+                    L10n.t("Ngày bắt đầu kỳ: \(settings.periodStartDay)", en: "Period start day: \(settings.periodStartDay)"),
                     value: Binding(
                         get: { settings.periodStartDay },
                         set: { settings.periodStartDay = $0; try? modelContext.save() }
@@ -241,7 +242,7 @@ struct BudgetSettingsView: View {
                 )
 
                 Stepper(
-                    "Cảnh báo sắp hạn: \(settings.dueSoonWindowDays) ngày",
+                    L10n.t("Cảnh báo sắp hạn: \(settings.dueSoonWindowDays) ngày", en: "Due soon window: \(settings.dueSoonWindowDays)d"),
                     value: Binding(
                         get: { settings.dueSoonWindowDays },
                         set: { settings.dueSoonWindowDays = $0; try? modelContext.save() }
@@ -250,9 +251,9 @@ struct BudgetSettingsView: View {
                 )
             }
 
-            Section("Quy đổi ngoại tệ (Gói USD)") {
+            Section(L10n.t("Quy đổi ngoại tệ (Gói USD)", en: "FX conversion (USD plans)")) {
                 HStack {
-                    Text("Tỷ giá USD/VND")
+                    Text(L10n.t("Tỷ giá USD/VND", en: "USD/VND rate"))
                     Spacer()
                     TextField("25500", text: $usdRateText)
                         .keyboardType(.numberPad)
@@ -264,7 +265,7 @@ struct BudgetSettingsView: View {
                 }
 
                 Stepper(
-                    "Phí ngoại tệ thẻ: \(String(format: "%.1f", settings.foreignCardFeePercent))%",
+                    L10n.t("Phí ngoại tệ thẻ: \(String(format: "%.1f", settings.foreignCardFeePercent))%", en: "Card FX fee: \(String(format: "%.1f", settings.foreignCardFeePercent))%"),
                     value: Binding(
                         get: { settings.foreignCardFeePercent },
                         set: { settings.foreignCardFeePercent = $0; try? modelContext.save() }
@@ -274,7 +275,7 @@ struct BudgetSettingsView: View {
                 )
             }
         }
-        .navigationTitle("Ngân sách & Kỳ lương")
+        .navigationTitle(L10n.t("Ngân sách & Kỳ lương", en: "Budget & Payday"))
         .onAppear {
             budgetText = "\(settings.monthlyBudgetAmount)"
             usdRateText = "\(settings.usdToVndRate)"
@@ -285,6 +286,9 @@ struct BudgetSettingsView: View {
             }
             saveUSDRate()
             try? modelContext.save()
+            if !bills.isEmpty {
+                NotificationService.rescheduleBillReminders(for: bills, settings: settings)
+            }
         }
     }
 
@@ -300,6 +304,7 @@ struct BudgetSettingsView: View {
 struct AppearanceSettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var settingsList: [BudgetSettings]
+    @State private var languageStore = LanguageStore.shared
 
     private var settings: BudgetSettings {
         settingsList.first ?? BudgetSettings()
@@ -307,8 +312,18 @@ struct AppearanceSettingsView: View {
 
     var body: some View {
         Form {
-            Section("Chế độ màu") {
-                Picker("Giao diện", selection: Binding(
+            Section(L10n.t("Ngôn ngữ", en: "Language")) {
+                Picker(L10n.t("Ngôn ngữ", en: "Language"), selection: $languageStore.selection) {
+                    ForEach(AppLanguage.allCases) { item in
+                        Text(item.displayName).tag(item)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+
+            Section(L10n.t("Chế độ màu", en: "Appearance")) {
+                Picker(L10n.t("Giao diện", en: "Appearance"), selection: Binding(
                     get: { settings.appearance },
                     set: { settings.appearance = $0; try? modelContext.save() }
                 )) {
@@ -320,14 +335,14 @@ struct AppearanceSettingsView: View {
                 .labelsHidden()
             }
 
-            Section("Riêng tư") {
-                Toggle("Ẩn số dư khi mở app", isOn: Binding(
+            Section(L10n.t("Riêng tư", en: "Privacy")) {
+                Toggle(L10n.t("Ẩn số dư khi mở app", en: "Hide balances on launch"), isOn: Binding(
                     get: { settings.hideBalancesByDefault },
                     set: { settings.hideBalancesByDefault = $0; try? modelContext.save() }
                 ))
             }
         }
-        .navigationTitle("Giao diện")
+        .navigationTitle(L10n.t("Giao diện & Ngôn ngữ", en: "Appearance & Language"))
     }
 }
 
@@ -367,15 +382,15 @@ struct SecuritySettingsView: View {
 
     var body: some View {
         Form {
-            Section("Bảo vệ ứng dụng") {
-                Toggle("Khóa app bằng Face ID", isOn: Binding(
+            Section(L10n.t("Bảo vệ ứng dụng", en: "App lock")) {
+                Toggle(L10n.t("Khóa app bằng Face ID", en: "Lock app with Face ID"), isOn: Binding(
                     get: { settings.appLockEnabled },
                     set: { settings.appLockEnabled = $0; try? modelContext.save() }
                 ))
             }
 
-            Section("Nhắc ghi chép mỗi tối") {
-                Toggle("Nhắc ghi chi tiêu hằng ngày", isOn: Binding(
+            Section(L10n.t("Nhắc ghi chép mỗi tối", en: "Nightly reminder")) {
+                Toggle(L10n.t("Nhắc ghi chi tiêu hằng ngày", en: "Daily spending reminder"), isOn: Binding(
                     get: { settings.dailyReminderEnabled },
                     set: { newValue in
                         settings.dailyReminderEnabled = newValue
@@ -392,29 +407,31 @@ struct SecuritySettingsView: View {
                 ))
 
                 if settings.dailyReminderEnabled {
-                    DatePicker("Giờ nhắc", selection: reminderTimeBinding, displayedComponents: .hourAndMinute)
+                    DatePicker(L10n.t("Giờ nhắc", en: "Reminder time"), selection: reminderTimeBinding, displayedComponents: .hourAndMinute)
                 }
             }
 
-            Section("Thông báo hóa đơn") {
-                Button("Cấp quyền & đồng bộ lịch nhắc") {
+            Section(L10n.t("Thông báo hóa đơn", en: "Bill reminders")) {
+                Button(L10n.t("Cấp quyền & đồng bộ lịch nhắc", en: "Authorize & sync reminders")) {
                     Task {
                         let granted = await NotificationService.requestAuthorization()
                         await MainActor.run {
-                            NotificationService.rescheduleBillReminders(for: bills)
+                            NotificationService.rescheduleBillReminders(for: bills, settings: settings)
                             NotificationService.rescheduleDailyCheckIn(
                                 enabled: settings.dailyReminderEnabled,
                                 hour: settings.dailyReminderHour,
                                 minute: settings.dailyReminderMinute
                             )
-                            statusText = granted ? "Đã bật thông báo nhắc hóa đơn." : "Hãy bật thông báo cho Vela trong Cài đặt iPhone."
+                            statusText = granted
+                                ? L10n.t("Đã bật thông báo nhắc hóa đơn.", en: "Bill reminders enabled.")
+                                : L10n.t("Hãy bật thông báo cho Vela trong Cài đặt iPhone.", en: "Please enable notifications for Vela in iPhone Settings.")
                         }
                     }
                 }
             }
         }
-        .navigationTitle("Bảo mật & Thông báo")
-        .alert("Thông báo", isPresented: Binding(get: { statusText != nil }, set: { if !$0 { statusText = nil } })) {
+        .navigationTitle(L10n.t("Bảo mật & Thông báo", en: "Security & Alerts"))
+        .alert(L10n.t("Thông báo", en: "Notice"), isPresented: Binding(get: { statusText != nil }, set: { if !$0 { statusText = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(statusText ?? "")
@@ -455,10 +472,10 @@ struct DataSettingsView: View {
 
     var body: some View {
         Form {
-            Section("Sao lưu & Xuất báo cáo") {
+            Section(L10n.t("Sao lưu & Xuất báo cáo", en: "Backup & Export")) {
                 if let last = settings.lastBackupDate {
                     HStack {
-                        Text("Sao lưu gần nhất")
+                        Text(L10n.t("Sao lưu gần nhất", en: "Last backup"))
                         Spacer()
                         Text(VelaDateFormat.fullDay(last))
                             .font(.system(size: 13))
@@ -476,40 +493,40 @@ struct DataSettingsView: View {
                         statusAlert = error.localizedDescription
                     }
                 } label: {
-                    Label("Sao lưu dữ liệu (JSON)", systemImage: "square.and.arrow.up")
+                    Label(L10n.t("Sao lưu dữ liệu (JSON)", en: "Export backup (JSON)"), systemImage: "square.and.arrow.up")
                 }
 
                 Button {
                     isImportingJSON = true
                 } label: {
-                    Label("Khôi phục từ JSON", systemImage: "square.and.arrow.down")
+                    Label(L10n.t("Khôi phục từ JSON", en: "Restore from JSON"), systemImage: "square.and.arrow.down")
                 }
 
                 Button {
                     exportCSVDoc = VelaCSVDocument(text: BackupService.exportCSV(transactions: transactions))
                     isExportingCSV = true
                 } label: {
-                    Label("Xuất báo cáo CSV", systemImage: "tablecells")
+                    Label(L10n.t("Xuất báo cáo CSV", en: "Export CSV report"), systemImage: "tablecells")
                 }
 
                 if needsBackupReminder {
-                    Text("Đã hơn 30 ngày bạn chưa sao lưu (hoặc chưa từng sao lưu). Nên lưu file JSON vào iCloud Drive trong ứng dụng Tệp để an toàn khi đổi máy.")
+                    Text(L10n.t("Đã hơn 30 ngày bạn chưa sao lưu (hoặc chưa từng sao lưu). Nên lưu file JSON vào iCloud Drive trong ứng dụng Tệp để an toàn khi đổi máy.", en: "Over 30 days since your last backup. Save a JSON backup to iCloud Drive for safety."))
                         .font(.system(size: 12))
                         .foregroundStyle(VelaColor.caution)
                 } else {
-                    Text("Lưu file vào iCloud Drive trong ứng dụng Tệp để bảo vệ dữ liệu khi đổi iPhone.")
+                    Text(L10n.t("Lưu file vào iCloud Drive trong ứng dụng Tệp để bảo vệ dữ liệu khi đổi iPhone.", en: "Save the file to iCloud Drive in Files to keep your data safe when switching devices."))
                         .font(.system(size: 12))
                         .foregroundStyle(VelaColor.textSecondary)
                 }
             }
 
-            Section("Dữ liệu trải nghiệm") {
+            Section(L10n.t("Dữ liệu trải nghiệm", en: "Sample Data")) {
                 Button {
                     showDemoConfirm = true
                 } label: {
-                    Label("Nạp dữ liệu mẫu", systemImage: "tray.and.arrow.down")
+                    Label(L10n.t("Nạp dữ liệu mẫu", en: "Load sample data"), systemImage: "tray.and.arrow.down")
                 }
-                Text("Hữu ích khi test trên Appetize.io hoặc máy mới. Thao tác này thay thế dữ liệu hiện có.")
+                Text(L10n.t("Hữu ích khi test trên Appetize.io hoặc máy mới. Thao tác này thay thế dữ liệu hiện có.", en: "Useful for testing on Appetize.io or a new device. Replaces existing data."))
                     .font(.system(size: 12))
                     .foregroundStyle(VelaColor.textSecondary)
             }
@@ -518,21 +535,21 @@ struct DataSettingsView: View {
                 Button(role: .destructive) {
                     showResetConfirm = true
                 } label: {
-                    Label("Xóa toàn bộ dữ liệu", systemImage: "trash")
+                    Label(L10n.t("Xóa toàn bộ dữ liệu", en: "Delete all data"), systemImage: "trash")
                 }
             }
         }
-        .navigationTitle("Sao lưu & Dữ liệu")
+        .navigationTitle(L10n.t("Sao lưu & Dữ liệu", en: "Backup & Data"))
         .fileExporter(isPresented: $isExportingJSON, document: exportJSONDoc, contentType: .json, defaultFilename: "Vela-Backup.json") { result in
             if case .success = result {
                 let current = DefaultCategories.ensureSettings(in: modelContext)
                 current.lastBackupDate = Date()
                 try? modelContext.save()
-                statusAlert = "Đã xuất file sao lưu JSON."
+                statusAlert = L10n.t("Đã xuất file sao lưu JSON.", en: "JSON backup exported.")
             }
         }
         .fileExporter(isPresented: $isExportingCSV, document: exportCSVDoc, contentType: .commaSeparatedText, defaultFilename: "Vela-Transactions.csv") { result in
-            if case .success = result { statusAlert = "Đã xuất báo cáo CSV." }
+            if case .success = result { statusAlert = L10n.t("Đã xuất báo cáo CSV.", en: "CSV report exported.") }
         }
         .fileImporter(isPresented: $isImportingJSON, allowedContentTypes: [.json]) { result in
             do {
@@ -545,34 +562,40 @@ struct DataSettingsView: View {
                 statusAlert = error.localizedDescription
             }
         }
-        .confirmationDialog("Khôi phục sẽ thay thế toàn bộ dữ liệu hiện tại.", isPresented: $showRestoreConfirm, titleVisibility: .visible) {
-            Button("Khôi phục & thay thế", role: .destructive) {
+        .confirmationDialog(L10n.t("Khôi phục sẽ thay thế toàn bộ dữ liệu hiện tại.", en: "Restoring will replace all current data."), isPresented: $showRestoreConfirm, titleVisibility: .visible) {
+            Button(L10n.t("Khôi phục & thay thế", en: "Restore & replace"), role: .destructive) {
                 guard let data = pendingRestoreData else { return }
                 pendingRestoreData = nil
                 do {
                     try BackupService.importJSON(data, into: modelContext)
                     let bills = (try? modelContext.fetch(FetchDescriptor<Bill>())) ?? []
-                    NotificationService.rescheduleBillReminders(for: bills)
-                    statusAlert = "Đã khôi phục toàn bộ dữ liệu."
+                    let restoredSettings = DefaultCategories.ensureSettings(in: modelContext)
+                    NotificationService.rescheduleBillReminders(for: bills, settings: restoredSettings)
+                    NotificationService.rescheduleDailyCheckIn(
+                        enabled: restoredSettings.dailyReminderEnabled,
+                        hour: restoredSettings.dailyReminderHour,
+                        minute: restoredSettings.dailyReminderMinute
+                    )
+                    statusAlert = L10n.t("Đã khôi phục toàn bộ dữ liệu.", en: "All data restored.")
                 } catch {
                     statusAlert = error.localizedDescription
                 }
             }
-            Button("Hủy", role: .cancel) { pendingRestoreData = nil }
+            Button(L10n.t("Hủy", en: "Cancel"), role: .cancel) { pendingRestoreData = nil }
         }
-        .confirmationDialog("Nạp dữ liệu mẫu sẽ thay thế dữ liệu hiện tại.", isPresented: $showDemoConfirm, titleVisibility: .visible) {
-            Button("Nạp dữ liệu mẫu") {
+        .confirmationDialog(L10n.t("Nạp dữ liệu mẫu sẽ thay thế dữ liệu hiện tại.", en: "Loading sample data will replace current data."), isPresented: $showDemoConfirm, titleVisibility: .visible) {
+            Button(L10n.t("Nạp dữ liệu mẫu", en: "Load sample data")) {
                 SampleDataSeeder.seedDemoData(into: modelContext)
-                statusAlert = "Đã nạp dữ liệu mẫu. Quay lại Tổng quan để trải nghiệm."
+                statusAlert = L10n.t("Đã nạp dữ liệu mẫu. Quay lại Tổng quan để trải nghiệm.", en: "Sample data loaded. Return to Overview to explore.")
             }
-            Button("Hủy", role: .cancel) {}
+            Button(L10n.t("Hủy", en: "Cancel"), role: .cancel) {}
         }
-        .confirmationDialog("Xóa toàn bộ giao dịch, ví, hóa đơn và mục tiêu?", isPresented: $showResetConfirm, titleVisibility: .visible) {
-            Button("Xóa toàn bộ", role: .destructive) {
+        .confirmationDialog(L10n.t("Xóa toàn bộ giao dịch, ví, hóa đơn và mục tiêu?", en: "Delete all transactions, wallets, bills, and goals?"), isPresented: $showResetConfirm, titleVisibility: .visible) {
+            Button(L10n.t("Xóa toàn bộ", en: "Delete all"), role: .destructive) {
                 SampleDataSeeder.clearAllData(in: modelContext)
-                statusAlert = "Đã xóa sạch dữ liệu."
+                statusAlert = L10n.t("Đã xóa sạch dữ liệu.", en: "All data deleted.")
             }
-            Button("Hủy", role: .cancel) {}
+            Button(L10n.t("Hủy", en: "Cancel"), role: .cancel) {}
         }
         .alert("Vela", isPresented: Binding(get: { statusAlert != nil }, set: { if !$0 { statusAlert = nil } })) {
             Button("OK", role: .cancel) {}
@@ -600,7 +623,7 @@ struct AboutVelaView: View {
                         Text("Vela · v1.0")
                             .font(.system(size: 22, weight: .semibold))
                             .foregroundStyle(VelaColor.textPrimary)
-                        Text("Ứng dụng quản lý chi tiêu cá nhân miễn phí dành cho mọi người.")
+                        Text(L10n.t("Ứng dụng quản lý chi tiêu cá nhân miễn phí dành cho mọi người.", en: "A free, private personal finance tracker built for everyday use."))
                             .font(.system(size: 14))
                             .foregroundStyle(VelaColor.textSecondary)
                     }
@@ -609,39 +632,39 @@ struct AboutVelaView: View {
                 VelaGroupedCard {
                     commitmentRow(
                         symbol: "checkmark.seal",
-                        title: "Miễn phí 100%",
-                        subtitle: "Không khóa tính năng, không gói trả phí."
+                        title: L10n.t("Miễn phí 100%", en: "100% free"),
+                        subtitle: L10n.t("Không khóa tính năng, không gói trả phí.", en: "No paywalls, no locked features.")
                     )
                     Divider().overlay(VelaColor.hairline).padding(.leading, 62)
                     commitmentRow(
                         symbol: "eye.slash",
-                        title: "Không quảng cáo",
-                        subtitle: "Trải nghiệm gọn gàng, không làm phiền."
+                        title: L10n.t("Không quảng cáo", en: "No ads"),
+                        subtitle: L10n.t("Trải nghiệm gọn gàng, không làm phiền.", en: "Clean, distraction-free experience.")
                     )
                     Divider().overlay(VelaColor.hairline).padding(.leading, 62)
                     commitmentRow(
                         symbol: "lock.shield",
-                        title: "Offline & Riêng tư",
-                        subtitle: "Không tài khoản, không máy chủ, dữ liệu nằm hoàn toàn trên iPhone của bạn."
+                        title: L10n.t("Offline & Riêng tư", en: "Offline & private"),
+                        subtitle: L10n.t("Không tài khoản, không máy chủ, dữ liệu nằm hoàn toàn trên iPhone của bạn.", en: "No account, no cloud server — your data stays on your iPhone.")
                     )
                 }
 
                 Button {
                     isShowingOnboarding = true
                 } label: {
-                    Text("Xem lại hướng dẫn thiết lập")
+                    Text(L10n.t("Xem lại hướng dẫn thiết lập", en: "Replay onboarding"))
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(VelaColor.accent)
                         .frame(maxWidth: .infinity)
                         .frame(height: 48)
-                        .background(Capsule().fill(VelaColor.secondarySurface))
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(VelaColor.secondarySurface))
                 }
                 .buttonStyle(.plain)
             }
             .padding(VelaSpacing.screenMargin)
         }
         .background(VelaColor.canvas.ignoresSafeArea())
-        .navigationTitle("Về Vela")
+        .navigationTitle(L10n.t("Về Vela", en: "About Vela"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $isShowingOnboarding) {
             OnboardingView(onFinish: { isShowingOnboarding = false })
